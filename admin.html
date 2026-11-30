@@ -5492,6 +5492,31 @@ const sb = _rigSbLib.createClient(SUPABASE_URL, SUPABASE_KEY, {
 });
 window.sb = sb;
 
+// Nessuna attesa di rete puo' restare appesa in silenzio: timeout esplicito + retry gestiti dai chiamanti.
+function rigAttesaConTimeout(promise, ms, label){
+  let t;
+  const timeout = new Promise((_, reject) => { t = setTimeout(() => reject(Error((label || 'Operazione') + ': la connessione non risponde.')), ms); });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(t));
+}
+async function rigConRetry(fn, ms, label, tentativi){
+  let ultimo;
+  for (let i = 0; i < (tentativi || 2); i++) {
+    try { return await rigAttesaConTimeout(fn(), ms, label); }
+    catch (e) { ultimo = e; console.warn(label + ': tentativo ' + (i + 1) + ' non riuscito', e); }
+  }
+  throw ultimo;
+}
+function rigMostraErroreAccesso(msg, retryFn){
+  const errEl = document.getElementById('loginError');
+  if (!errEl) return;
+  errEl.textContent = msg + ' ';
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'btn btn-secondary'; btn.textContent = 'Riprova';
+  btn.onclick = () => { errEl.style.display = 'none'; retryFn(); };
+  errEl.append(btn);
+  errEl.style.display = 'block';
+}
+
 let currentFotos = [];
 let currentPlanimetrie = [];
 let currentDocumenti = [];
@@ -5511,9 +5536,12 @@ function isLiveAdminHost() {
 
 async function checkAuth() {
   try {
-    const { data } = await sb.auth.getSession();
+    const { data } = await rigConRetry(() => sb.auth.getSession(), 15000, 'Verifica sessione');
     if (data && data.session) { grantAccess(); return; }
-  } catch (e) { console.error('getSession', e); }
+  } catch (e) {
+    console.error('getSession', e);
+    rigMostraErroreAccesso('Verifica della sessione non riuscita: ' + (e && e.message ? e.message : e), checkAuth);
+  }
 }
 
 window.rigOwnerReady=function(fn){
@@ -5529,8 +5557,15 @@ window.rigSectionReady=function(names,fn){
  window.addEventListener('righetto:section-ready',run);window.rigOwnerReady(run);
 };
 async function grantAccess() {
-  const {decideAccess,watchAdminAccess}=await import('./js/access-gate.mjs?v=20261107-reconnect-v2');
-  const access=await decideAccess(sb);
+  let decideAccess,watchAdminAccess,access;
+  try {
+    ({decideAccess,watchAdminAccess}=await rigConRetry(() => import('./js/access-gate.mjs?v=20261107-reconnect-v2'), 20000, 'Caricamento modulo accesso'));
+    access=await rigConRetry(() => decideAccess(sb), 20000, 'Verifica accesso');
+  } catch (e) {
+    console.error('grantAccess', e);
+    rigMostraErroreAccesso('Verifica accesso non riuscita: ' + (e && e.message ? e.message : e), grantAccess);
+    return;
+  }
   if(access.kind!=='admin'){document.getElementById('loginError').textContent=access.kind==='unavailable'?'Connessione da verificare. Non è stato possibile controllare l’accesso: riprova senza cambiare password.':'Accesso non abilitato per questo account.';document.getElementById('loginError').style.display='block';return;}
   window.RighettoGatedPrincipal=access.id;
   window.RighettoAccessWatchStop?.();
@@ -6902,10 +6937,10 @@ async function editImmobile(id,isCurrent=()=>true,reloadSaved=null) {if(rigPrope
   let imm = reloadSaved||allImmobili.find(x => String(x.id) === String(id));
   if(!imm){
    rigPropertySnapshot=null;document.getElementById('btnSalva').disabled=true;document.getElementById('editId').value='';document.getElementById('formTitle').textContent='Caricamento immobile...';
-   try{const r=await sb.from('immobili').select('*').eq('id',id).maybeSingle();if(!current())return;if(r.error)throw r.error;if(!r.data)throw Error('Immobile non disponibile');imm=r.data;}catch(error){if(current()){document.getElementById('formTitle').textContent='Immobile non caricato';toast(error.message,'error');}return;}
+   try{const r=await rigConRetry(() => sb.from('immobili').select('*').eq('id',id).maybeSingle(), 20000, 'Caricamento scheda immobile');if(!current())return;if(r.error)throw r.error;if(!r.data)throw Error('Immobile non disponibile');imm=r.data;}catch(error){if(current()){document.getElementById('formTitle').textContent='Immobile non caricato: '+(error&&error.message?error.message:error);toast('Caricamento non riuscito: ritocca la scheda per riprovare.','error');}return;}
   }
   if(!current())return;
-  try{if(!window.RighettoPropertyPublication)throw Error('Stato interno non disponibile');if(!Object.hasOwn(imm,'storico_gestionale'))imm=(await RighettoPropertyPublication.attach([imm]))[0];if(!current())return;}catch(error){if(current()){rigPropertySnapshot=null;document.getElementById('btnSalva').disabled=true;toast(error.message,'error');}return;}
+  try{if(!window.RighettoPropertyPublication)throw Error('Stato interno non disponibile');if(!Object.hasOwn(imm,'storico_gestionale'))imm=(await rigConRetry(() => RighettoPropertyPublication.attach([imm]), 20000, 'Verifica stato pubblicazione'))[0];if(!current())return;}catch(error){if(current()){rigPropertySnapshot=null;document.getElementById('btnSalva').disabled=true;document.getElementById('formTitle').textContent='Immobile non caricato: '+(error&&error.message?error.message:error);toast('Caricamento non riuscito: ritocca la scheda per riprovare.','error');}return;}
   if(imm.asta_origine_id){if(!window.RighettoAuctionNormal)throw Error('Modulo asta non pronto: riapri la scheda.');await RighettoAuctionNormal.prepare(imm);if(!current())return;}else window.RighettoAuctionNormal?.clear();
   document.getElementById('btnSalva').disabled=false;
   rigPropertySnapshot=null;
