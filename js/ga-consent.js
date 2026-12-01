@@ -67,10 +67,10 @@
     if (/admin\.html$/i.test((location.pathname || ''))) return;
     var css = document.createElement('link');
     css.rel = 'stylesheet';
-    css.href = 'css/site-ai-disclosure.css?v=11';
+    css.href = '/css/site-ai-disclosure.css?v=11';
     document.head.appendChild(css);
     var s = document.createElement('script');
-    s.src = 'js/site-ai-disclosure.js?v=9';
+    s.src = '/js/site-ai-disclosure.js?v=9';
     s.defer = true;
     document.head.appendChild(s);
   })();
@@ -80,10 +80,10 @@
     if (/admin\.html$/i.test((location.pathname || ''))) return;
     var css = document.createElement('link');
     css.rel = 'stylesheet';
-    css.href = 'css/rig-brand-atmosphere.css?v=17';
+    css.href = '/css/rig-brand-atmosphere.css?v=17';
     document.head.appendChild(css);
     var s = document.createElement('script');
-    s.src = 'js/rig-brand-atmosphere.js?v=2';
+    s.src = '/js/rig-brand-atmosphere.js?v=2';
     s.defer = true;
     document.head.appendChild(s);
   })();
@@ -93,7 +93,7 @@
     if (/admin\.html$/i.test((location.pathname || ''))) return;
     var css = document.createElement('link');
     css.rel = 'stylesheet';
-    css.href = 'css/rig-ux-polish.css?v=4';
+    css.href = '/css/rig-ux-polish.css?v=4';
     document.head.appendChild(css);
   })();
 })();
