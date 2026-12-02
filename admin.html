@@ -2409,6 +2409,10 @@ tr:hover td { background: rgba(206,224,143,0.06); }
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         Impostazioni
       </div>
+      <div class="nav-item" id="navGeomapping" onclick="showSection('geomapping')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        GeoMapping
+      </div>
     </nav>
     <div class="sidebar-footer">
       <button class="btn-logout" onclick="doLogout()">
@@ -5336,6 +5340,53 @@ function openDocumentiModulistica(){if(!window.RighettoModulisticaLaunching){win
         </div>
       </div>
 
+      <!-- ═══ SEZIONE GEOMAPPING ═══ -->
+      <div class="section" id="sec-geomapping">
+        <style>
+          #sec-geomapping .gm-tabs{display:flex;gap:6px;margin-bottom:8px}
+          #sec-geomapping .gm-tabs button{padding:6px 14px;border:1px solid #bcc7d3;background:#fff;border-radius:3px;cursor:pointer}
+          #sec-geomapping .gm-tabs button.on{background:#dcebf7;color:#0b4a82;font-weight:700;border-color:#7fb0d8}
+          #sec-geomapping .gm-tabs button[disabled]{opacity:.5;cursor:not-allowed}
+          #sec-geomapping .gm-wrap{display:flex;gap:6px;align-items:stretch}
+          #sec-geomapping #gmFiltri{width:260px;flex:none;background:#efede6;border:1px solid #bcc7d3;padding:8px;font-size:.85rem}
+          #sec-geomapping #gmFiltri .r{display:flex;align-items:center;margin:4px 0}
+          #sec-geomapping #gmFiltri .r label{width:78px;flex:none}
+          #sec-geomapping #gmFiltri .r select,#sec-geomapping #gmFiltri .r input[type=number]{flex:1;min-width:0;padding:3px}
+          #sec-geomapping .gm-t{display:flex;align-items:center;gap:6px;margin:5px 0}
+          #sec-geomapping .gm-dot{width:10px;height:10px;border-radius:50%;border:1px solid #333;flex:none}
+          #sec-geomapping .gm-mapbox{position:relative;flex:1;min-width:0;border:1px solid #bcc7d3}
+          #sec-geomapping #gmMap{height:640px;width:100%}
+          #sec-geomapping .gm-tools{position:absolute;left:10px;top:90px;z-index:500;display:flex;flex-direction:column;gap:6px}
+          #sec-geomapping .gm-tools button{width:30px;height:30px;background:#fff;border:1px solid #888;border-radius:3px;cursor:pointer}
+          #sec-geomapping .gm-views{position:absolute;right:0;top:0;z-index:500;display:flex;flex-direction:column;align-items:stretch}
+          #sec-geomapping .gm-views button{padding:9px 16px;border:1px solid #bcc7d3;background:#fff;cursor:pointer}
+          #sec-geomapping .gm-views button.on{background:#0b4a82;color:#fff}
+          #sec-geomapping .gm-info{list-style:disc;margin:0 0 8px 16px;padding:0;line-height:1.5}
+          @media(max-width:800px){#sec-geomapping .gm-wrap{flex-direction:column}#sec-geomapping #gmFiltri{width:auto}#sec-geomapping #gmMap{height:480px}}
+        </style>
+        <div class="gm-tabs"><button class="on">Immobili</button><button disabled title="Disponibile in una fase successiva">Richieste</button><button disabled title="Disponibile in una fase successiva">Venduto</button>
+          <span style="width:16px"></span><button class="on">nella mia agenzia</button><button disabled title="Il circuito MLS del vecchio gestionale non è collegato">nelle altre agenzie (MLS)</button></div>
+        <div class="gm-wrap">
+          <div id="gmFiltri">
+            <div class="r"><label>Contratto:</label><select id="gmContratto"><option value="">vendita e affitto</option><option value="vendita">vendita</option><option value="affitto">affitto</option></select></div>
+            <div class="r"><label>Camere:</label><select id="gmCamere"><option value="">qualsiasi</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></div>
+            <div class="r"><label>Bagni:</label><select id="gmBagni"><option value="">qualsiasi</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option></select></div>
+            <div class="r"><label>Prezzo da</label><input type="number" id="gmPmin">&nbsp;€ a&nbsp;<input type="number" id="gmPmax"></div>
+            <div class="r"><label>Altro:</label><label style="width:auto"><input type="checkbox" id="gmNuova"> solo nuova costruzione</label></div>
+            <div class="r"><label>Stato:</label><select id="gmStato" disabled><option>attivi</option></select></div>
+            <div style="margin:12px 0 4px">Tipologie di immobili:</div>
+            <div id="gmTipi"><label class="gm-t"><span class="gm-dot" style="background:#d93a2b"></span><input type="checkbox" value="0"> appartamento, attico, loft</label><label class="gm-t"><span class="gm-dot" style="background:#e0b92c"></span><input type="checkbox" value="1"> bi-tri-quadri-familiare, schiera</label><label class="gm-t"><span class="gm-dot" style="background:#e0b92c"></span><input type="checkbox" value="2"> casa singola, villa</label><label class="gm-t"><span class="gm-dot" style="background:#2a4fa8"></span><input type="checkbox" value="3"> negozi, uffici, capannoni, attività</label><label class="gm-t"><span class="gm-dot" style="background:#3b9a3b"></span><input type="checkbox" value="4"> terreno</label><label class="gm-t"><span class="gm-dot" style="background:#a87c3a"></span><input type="checkbox" value="5"> rustico</label><label class="gm-t"><span class="gm-dot" style="background:#a83aa8"></span><input type="checkbox" value="6"> posto auto, garage, box</label><label class="gm-t"><span class="gm-dot" style="background:#222"></span><input type="checkbox" value="7"> hotel, agriturismo, B&amp;B</label><label class="gm-t"><span class="gm-dot" style="background:#fff"></span><input type="checkbox" value="8"> cantina</label><label class="gm-t"><span class="gm-dot" style="background:#fff"></span><input type="checkbox" value="9"> varie</label></div>
+          </div>
+          <div class="gm-mapbox">
+            <div class="gm-tools"><button type="button" title="Cerca indirizzo" onclick="GeoMapping.locate()">&#128269;</button></div>
+            <div class="gm-views"><button type="button" id="gmBtnMappa" class="on" onclick="GeoMapping.view('mappa')">Mappa</button><button type="button" id="gmBtnSat" onclick="GeoMapping.view('satellite')">Satellite</button><button type="button" id="gmBtnCat" onclick="GeoMapping.toggleCat()">Dati catastali</button></div>
+            <div id="gmMap"></div>
+          </div>
+        </div>
+        <p id="gmStat" style="margin:8px 0;font-size:.85rem"></p>
+        <p style="font-size:.78rem;color:#555">Cartografia: &copy; OpenStreetMap; immagini Esri; particelle catastali Agenzia delle Entrate (licenza CC BY 4.0). Gli intestatari si ottengono con la visura gratuita AdE (accesso SPID approvato di persona) e si registrano nella scheda immobile.</p>
+      </div>
+
       <!-- ═══ SEZIONE ASTE ═══ -->
       <div class="section" id="sec-aste">
         <div class="stats-grid">
@@ -5880,7 +5931,8 @@ function showSection(name) {if(name!=='nuovo'&&window.RighettoLabels&&!RighettoL
     documentigenerali: 'Documenti - Modulistica',
     perizie: 'Perizie immobiliari',
     impostazioni: 'Impostazioni',
-    aste: 'Aste Immobiliari Veneto'
+    aste: 'Aste Immobiliari Veneto',
+    geomapping: 'GeoMapping'
   };
   document.getElementById('topbarTitle').textContent = titles[name] || name;
 
@@ -5902,6 +5954,8 @@ function showSection(name) {if(name!=='nuovo'&&window.RighettoLabels&&!RighettoL
   if (name === 'impostazioni') { testConn(); check2FAStatus(); }
   if (name === 'aste' && typeof asteLoad === 'function') asteLoad();
   if (name === 'aste' && typeof guidaInit === 'function') guidaInit();
+  document.getElementById('navGeomapping')?.classList.toggle('active', name === 'geomapping');
+  if (name === 'geomapping' && window.GeoMapping) window.GeoMapping.init();
 }
 
 // ══════════════════════════════════════
@@ -18281,6 +18335,7 @@ async function initAuditSection() {
 <script src="js/admin-documenti-generali.js?v=6"></script>
 <script src="js/admin-perizie.js?v=13"></script>
 <script src="js/admin-aste.js?v=3"></script>
+<script src="js/admin-geomapping.js?v=1"></script>
 <script>
 (function(){
 'use strict';

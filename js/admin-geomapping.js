@@ -1,0 +1,47 @@
+// GeoMapping (admin): mappa immobili, livelli Mappa/Satellite/Dati catastali, click -> foglio/particella.
+// Solo dati gratuiti: OpenStreetMap, Esri World Imagery, Agenzia delle Entrate (CC BY 4.0). Nessun canone, nessun credito.
+(function(){
+'use strict';
+var gm={map:null,layers:{},cur:'mappa',cat:false,pins:null,rows:[],sel:null,L:null};
+var ADE_WMS='https://wms.cartografia.agenziaentrate.gov.it/inspire/wms/ows01.php';
+// Endpoint di ricerca particella (proxy con CORS). Vuoto = ricerca non attiva, resta il livello grafico.
+function lookupUrl(){return (window.GEOMAPPING_LOOKUP_URL||'');}
+var TIPI=[['red','appartamento, attico, loft',/appartament|attico|loft/i],['gold','bi-tri-quadri-familiare, schiera',/familiare|schiera/i],['gold','casa singola, villa',/villa|casa singola|casa indip/i],['blue','negozi, uffici, capannoni, attività',/negozi|uffic|capannon|attivit/i],['green','terreno',/terren/i],['brown','rustico',/rustic/i],['purple','posto auto, garage, box',/garage|box|posto auto/i],['black','hotel, agriturismo, B&B',/hotel|agrit|b&b/i],['white','cantina',/cantin/i],['white','varie',/.*/]];
+var COL={red:'#d93a2b',gold:'#e0b92c',blue:'#2a4fa8',green:'#3b9a3b',brown:'#a87c3a',purple:'#a83aa8',black:'#222',white:'#fff'};
+function $(id){return document.getElementById(id);}
+function esc(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
+function loadLeaflet(){return new Promise(function(res,rej){if(window.L)return res(window.L);var c=document.createElement('link');c.rel='stylesheet';c.href='vendor/aste-map/leaflet.css';document.head.appendChild(c);var s=document.createElement('script');s.src='vendor/aste-map/leaflet.js';s.onload=function(){res(window.L);};s.onerror=function(){rej(new Error('Leaflet non caricato'));};document.head.appendChild(s);});}
+function tipoOf(r){var t=(r.tipologia||'')+' '+(r.categoria||'');for(var i=0;i<TIPI.length;i++)if(TIPI[i][2].test(t))return i;return TIPI.length-1;}
+function pinIcon(i){var c=COL[TIPI[i][0]];return gm.L.divIcon({className:'gm-pin',html:'<svg width="22" height="30" viewBox="0 0 22 30"><path d="M11 0C5 0 0 5 0 11c0 8 11 19 11 19s11-11 11-19C22 5 17 0 11 0z" fill="'+c+'" stroke="#333"/><circle cx="11" cy="11" r="4" fill="#fff"/></svg>',iconSize:[22,30],iconAnchor:[11,30],popupAnchor:[0,-28]});}
+// Livello catastale AdE: tile WMS in EPSG:4258 (lat,lon), solo immagine, nessun dato personale.
+function adeLayer(L){return L.GridLayer.extend({createTile:function(c){var t=document.createElement('img');t.alt='';var m=this._map,sz=this.getTileSize();var nw=m.unproject(c.scaleBy(sz),c.z),se=m.unproject(c.add([1,1]).scaleBy(sz),c.z);var b=[se.lat,nw.lng,nw.lat,se.lng].join(',');t.src=ADE_WMS+'?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&FORMAT=image/png&TRANSPARENT=true&LAYERS=CP.CadastralParcel,fabbricati&STYLES=&CRS=EPSG:4258&BBOX='+b+'&WIDTH=256&HEIGHT=256';t.style.opacity=.8;t.style.mixBlendMode='multiply';return t;}});}
+function parseParcel(xml){var d=new DOMParser().parseFromString(xml,'text/xml');var ref=(d.getElementsByTagName('CP:NATIONALCADASTRALREFERENCE')[0]||{}).textContent;if(!ref)return null;var m=/^([A-Z]\d{3})_(.)(\d{4})(.)(.)\.(.+)$/.exec(ref.trim());if(!m)return {ref:ref};return {comune:m[1],foglio:String(parseInt(m[3],10)),particella:m[6].replace(/^0+(?=.)/,''),sezione:m[2]==='0'?'':m[2],ref:ref};}
+async function lookup(lat,lng){var u=lookupUrl();if(!u)return {error:'La ricerca foglio/particella non è ancora collegata. Vedi nota in basso.'};
+ var e=0.00001;var url=u+(u.indexOf('?')<0?'?':'&')+'lat='+lat.toFixed(6)+'&lng='+lng.toFixed(6);
+ var r=await fetch(url);if(!r.ok)throw Error('Servizio catasto non raggiungibile ('+r.status+')');return parseParcel(await r.text())||{error:'Nessuna particella in questo punto.'};}
+function filtered(){var q=gm.rows.slice();var inc=[];document.querySelectorAll('#gmTipi input:checked').forEach(function(i){inc.push(+i.value);});
+ var op=$('gmContratto').value,pmin=+$('gmPmin').value||0,pmax=+$('gmPmax').value||Infinity,cam=+$('gmCamere').value||0,bag=+$('gmBagni').value||0,nc=$('gmNuova').checked;
+ return q.filter(function(r){if(inc.length&&inc.indexOf(tipoOf(r))<0)return false;var o=(r.tipo_operazione||'').toLowerCase();if(op==='vendita'&&o!=='vendita')return false;if(op==='affitto'&&o!=='affitto')return false;var p=+r.prezzo||0;if(p<pmin||p>pmax)return false;if(cam&&(+r.camere||0)<cam)return false;if(bag&&(+r.bagni_totali||0)<bag)return false;if(nc&&!/nuova/i.test(r.stato_manutenzione||''))return false;return true;});}
+function drawPins(){if(!gm.map)return;gm.pins.clearLayers();var n=0;filtered().forEach(function(r){var la=Number(r.lat),lo=Number(r.lng);if(!isFinite(la)||!isFinite(lo)||!r.lat||!r.lng)return;n++;gm.L.marker([la,lo],{icon:pinIcon(tipoOf(r))}).addTo(gm.pins).bindPopup('<b>'+esc(r.codice)+'</b><br>'+esc(r.titolo||'')+'<br>'+esc(r.indirizzo||'')+', '+esc(r.comune||'')+'<br>'+(r.prezzo?('€ '+Number(r.prezzo).toLocaleString('it-IT')):''));});
+ $('gmStat').textContent=n+' immobili sulla mappa su '+gm.rows.length+' attivi ('+(gm.rows.length-gm.rows.filter(function(r){return r.lat&&r.lng;}).length)+' senza coordinate)';}
+function setView(v){gm.cur=v;['mappa','satellite'].forEach(function(k){gm.map.removeLayer(gm.layers[k]);});gm.map.addLayer(gm.layers[v]);if(gm.layers.ade){if(gm.cat&&!gm.map.hasLayer(gm.layers.ade))gm.map.addLayer(gm.layers.ade);if(!gm.cat&&gm.map.hasLayer(gm.layers.ade))gm.map.removeLayer(gm.layers.ade);}
+ $('gmBtnMappa').classList.toggle('on',v==='mappa');$('gmBtnSat').classList.toggle('on',v==='satellite');$('gmBtnCat').classList.toggle('on',gm.cat);}
+async function onClick(ev){var lat=ev.latlng.lat,lng=ev.latlng.lng;var pop=gm.L.popup().setLatLng(ev.latlng).setContent('Ricerca particella…').openOn(gm.map);
+ try{var p=await lookup(lat,lng);if(p.error){pop.setContent(esc(p.error));return;}gm.sel={lat:lat,lng:lng,p:p};
+  pop.setContent('<ul class="gm-info"><li>Comune : '+esc(p.comune)+'</li><li>Foglio: '+esc(p.foglio)+'</li><li>Particella: '+esc(p.particella)+'</li></ul><button class="btn btn-primary btn-sm" onclick="GeoMapping.visura()">Visura intestatari (AdE, con SPID)</button>');}
+ catch(e){pop.setContent(esc(e.message));}}
+function visura(){var s=gm.sel;if(!s)return;var t='Visura gratuita Agenzia delle Entrate (SISTER/Cassetto, accesso SPID).\nComune '+s.p.comune+', foglio '+s.p.foglio+', particella '+s.p.particella+'.\nL\'accesso SPID lo approva Gino di persona a ogni sessione; poi gli intestatari si registrano nella scheda immobile.';
+ try{navigator.clipboard.writeText(s.p.comune+' foglio '+s.p.foglio+' particella '+s.p.particella);}catch(e){}alert(t+'\n\n(Riferimento copiato negli appunti.)');}
+async function load(){var r=await window.sb.from('immobili').select('id,codice,titolo,tipo_operazione,categoria,tipologia,comune,indirizzo,prezzo,camere,bagni_totali,stato_manutenzione,lat,lng,attivo,venduto,affittato').eq('attivo',true);if(r.error)throw r.error;gm.rows=(r.data||[]).filter(function(x){return !x.venduto&&!x.affittato;});}
+async function init(){var host=$('gmMap');if(!host||gm.map)return drawPins();
+ try{gm.L=await loadLeaflet();var L=gm.L;await load();
+  var map=gm.map=L.map(host).setView([45.4064,11.8768],(window.__z||12));
+  gm.layers.mappa=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
+  gm.layers.satellite=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri, Maxar, Earthstar Geographics'});
+  gm.layers.ade=new (adeLayer(L))({opacity:.6,zIndex:5,minZoom:15,maxZoom:20,attribution:'Agenzia delle Entrate (CC BY 4.0)'});
+  gm.pins=L.layerGroup().addTo(map);map.on('click',onClick);setView('mappa');drawPins();
+  document.querySelectorAll('#gmFiltri input,#gmFiltri select').forEach(function(e){e.addEventListener('change',drawPins);});
+ }catch(e){$('gmStat').textContent='Mappa non caricata: '+e.message;}}
+window.GeoMapping={init:init,visura:visura,view:function(v){if(gm.map)setView(v);},toggleCat:function(){gm.cat=!gm.cat;if(gm.map)setView(gm.cur);},
+ locate:function(){var q=prompt('Indirizzo da cercare (Padova e dintorni)');if(!q||!gm.map)return;fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=it&q='+encodeURIComponent(q)).then(function(r){return r.json();}).then(function(a){if(a[0])gm.map.setView([+a[0].lat,+a[0].lon],18);else alert('Indirizzo non trovato');});}};
+})();
