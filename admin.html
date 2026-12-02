@@ -2413,6 +2413,10 @@ tr:hover td { background: rgba(206,224,143,0.06); }
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
         GeoMapping
       </div>
+      <div class="nav-item" id="navFatture" onclick="showSection('fatture')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16l3-2 3 2 3-2 3 2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Fatture
+      </div>
     </nav>
     <div class="sidebar-footer">
       <button class="btn-logout" onclick="doLogout()">
@@ -5387,6 +5391,21 @@ function openDocumentiModulistica(){if(!window.RighettoModulisticaLaunching){win
         <p style="font-size:.78rem;color:#555">Cartografia: &copy; OpenStreetMap; immagini Esri; particelle catastali Agenzia delle Entrate (licenza CC BY 4.0). Gli intestatari si ottengono con la visura gratuita AdE (accesso SPID approvato di persona) e si registrano nella scheda immobile.</p>
       </div>
 
+      <!-- ═══ SEZIONE FATTURE (bozza iniziale, nessuna emissione) ═══ -->
+      <div class="section" id="sec-fatture">
+        <div class="table-wrap" style="padding:20px;max-width:900px">
+          <h3 style="margin:0 0 6px">Fatturazione interna</h3>
+          <p style="margin:0 0 14px;color:#555">Pagina iniziale in preparazione. Per ora non emette fatture, non invia nulla e non salva dati.</p>
+          <ol style="line-height:1.7;padding-left:20px;margin:0 0 14px">
+            <li><b>Proforma</b>: documento non fiscale, modificabile finché serve.</li>
+            <li><b>Fattura in bozza</b>: si può correggere fino alla trasmissione allo SDI.</li>
+            <li><b>Invio allo SDI via PEC</b> (gratuito): il file XML FatturaPA viene generato qui; conservazione sostitutiva gratuita dell'Agenzia delle Entrate.</li>
+          </ol>
+          <p style="margin:0 0 8px"><b>Termine di emissione: 12 giorni</b> (art. 21, c. 4, DPR 633/72): per i servizi dalla data di incasso, per le compravendite dalla stipula. Dopo l'invio, gli errori si correggono con nota di variazione (TD04).</p>
+          <p style="margin:0;color:#555;font-size:.85rem">Nessun abbonamento, nessun costo a consumo. Ogni emissione e ogni invio richiedono l'ok esplicito di Gino.</p>
+        </div>
+      </div>
+
       <!-- ═══ SEZIONE ASTE ═══ -->
       <div class="section" id="sec-aste">
         <div class="stats-grid">
@@ -5932,7 +5951,8 @@ function showSection(name) {if(name!=='nuovo'&&window.RighettoLabels&&!RighettoL
     perizie: 'Perizie immobiliari',
     impostazioni: 'Impostazioni',
     aste: 'Aste Immobiliari Veneto',
-    geomapping: 'GeoMapping'
+    geomapping: 'GeoMapping',
+    fatture: 'Fatture'
   };
   document.getElementById('topbarTitle').textContent = titles[name] || name;
 
@@ -5955,6 +5975,7 @@ function showSection(name) {if(name!=='nuovo'&&window.RighettoLabels&&!RighettoL
   if (name === 'aste' && typeof asteLoad === 'function') asteLoad();
   if (name === 'aste' && typeof guidaInit === 'function') guidaInit();
   document.getElementById('navGeomapping')?.classList.toggle('active', name === 'geomapping');
+  document.getElementById('navFatture')?.classList.toggle('active', name === 'fatture');
   if (name === 'geomapping' && window.GeoMapping) window.GeoMapping.init();
 }
 
