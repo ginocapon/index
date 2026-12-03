@@ -21,7 +21,7 @@ const CSS=`.rec-ov{position:fixed;inset:0;z-index:18500;background:#0b2e22d0;ove
 .rec-badge{display:inline-block;min-width:20px;text-align:center;border-radius:10px;color:#fff;padding:2px 6px;font-size:12px}.rec-res{border:1px solid #7fae9a;background:#fff;max-height:140px;overflow:auto}.rec-res div{padding:5px 8px;cursor:pointer}.rec-res div:hover{background:#e3f1ea}
 .rec-note{font-size:12px;color:#8a3b00}.rec-x{margin-left:auto;background:none;border:0;font-size:24px;cursor:pointer;color:#0b5d46}`;
 async function logHistory(clients,from,subject){const u=await sb.auth.getUser();for(const c of clients){const r=await sb.from('cliente_cronistoria').insert([{cliente_id:c.id,tipo:'nota',testo:'Email inviata da '+from+': '+subject,autore:u.data?.user?.email||null}]);if(r.error)throw r.error;}}
-async function open({clientIds=[],propertyIds=[],isCurrent=()=>true}={}){
+async function open({clientIds=[],propertyIds=[],isCurrent=()=>true,modelId=null,subject='',testRecipient=false}={}){
  document.querySelector('.rec-ov')?.remove();
  const mods=await loadModels();
  const u=await sb.auth.getUser();const uid=u.data?.user?.id;
@@ -33,12 +33,13 @@ async function open({clientIds=[],propertyIds=[],isCurrent=()=>true}={}){
  const sSel=$('[data-s]');for(const [a] of SENDERS)sSel.append(new Option(a,a));sSel.value=BY_USER[uid]||SENDERS[0][0];
  for(const [v,t] of LANGS)$('[data-l]').append(new Option(t,v));
  const mSel=$('[data-m]');for(const m of mods)mSel.append(new Option(m.nome,m.id));
- const def=mods.find(m=>/PROPOSTE ACQUISTO/i.test(m.nome));if(def)mSel.value=def.id;
+ const def=mods.find(m=>/PROPOSTE ACQUISTO/i.test(m.nome));if(def)mSel.value=def.id;if(modelId&&mods.find(x=>x.id===modelId))mSel.value=modelId;
  const sel=new Map(props.map(p=>[String(p.id),p]));
  const setName=()=>{$('[data-n]').value=(SENDERS.find(x=>x[0]===sSel.value)||[])[1]||'';};setName();sSel.onchange=()=>{setName();draw();};
  $('[data-to]').value=clients.map(c=>(c.email?'"'+((window.clienteDisplayName?clienteDisplayName(c):c.nome)||'').replace(/"/g,'')+'" <'+c.email+'>':'')).filter(Boolean).join(', ');
- $('[data-sub]').value=sel.size?'Proposta immobili':'';
- function draw(){const m=mods.find(x=>x.id===mSel.value);const c=clients[0]||{};let h=m?m.html:'';h=h.replace(/\[nome_cliente\]/g,esc(c.nome_proprio||'')).replace(/\[cognome_cliente\]/g,esc(c.cognome||''));$('[data-body]').innerHTML=safeHtml(h);
+ $('[data-sub]').value=subject||(sel.size?'Proposta immobili':'');
+ if(testRecipient)$('[data-to]').value=TEST_ONLY;
+ function draw(){const m=mods.find(x=>x.id===mSel.value);const c=clients[0]||{};let h=m?m.html:'';h=h.replace(/\[nome_cliente\]/g,esc(c.nome_proprio||'')).replace(/\[cognome_cliente\]/g,esc(c.cognome||'')).replace(/\[link_informativa_privacy\]/g,'<a href="https://righettoimmobiliare.it/privacy.html">informativa sulla privacy</a>').replace(/\[email_agenzia\]/g,'info@righettoimmobiliare.it').replace(/\[link_firma_privacy\]/g,'<i>[link firma consenso: percorso di firma non ancora attivo nel nuovo gestionale]</i>');$('[data-body]').innerHTML=safeHtml(h);
   $('[data-cards]').innerHTML=[...sel.values()].map(p=>'<p style="border-top:1px solid #ddd;padding-top:6px;text-align:left"><b>'+esc(p.codice||'')+'</b> '+esc(p.titolo||'')+' '+esc(p.comune||'')+'</p>').join('');
   $('[data-cnt]').textContent=sel.size;
   const rcp=recips();const ok=rcp.length>0&&rcp.every(a=>a===TEST_ONLY)&&!files.length&&$('[data-sub]').value.trim()&&$('[data-sch]').value==='immediato';$('[data-send]').disabled=!ok;
