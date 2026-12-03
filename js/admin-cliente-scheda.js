@@ -245,6 +245,7 @@ async function loadLinkedProperties(clientId,current){
    sb.from('immobile_inquilini').select('immobile_id,inizio,fine').eq('cliente_id',clientId)
   ]);
   if(!alive())return;
+  try{const me=await sb.from('clienti').select('codice_fiscale').eq('id',clientId).maybeSingle();const cf=String(me.data?.codice_fiscale||'').trim().toUpperCase();if(/^[A-Z0-9]{16}$/.test(cf)){const same=await sb.from('clienti').select('id').eq('codice_fiscale',cf).neq('id',clientId).limit(20);const ids=(same.data||[]).map(x=>x.id);if(ids.length){const [d2,o2]=await Promise.all([sb.from('immobili').select('id,codice,titolo').in('proprietario_id',ids),sb.from('immobile_proprietari').select('immobile_id').in('cliente_id',ids)]);if(!d2.error&&!o2.error){direct.data=[...(direct.data||[]),...(d2.data||[])];owners.data=[...(owners.data||[]),...(o2.data||[])];}}}}catch(_){}
   const errors=[['proprietario principale',direct],['comproprietari',owners],['inquilini',tenants]].filter(x=>x[1].error).map(x=>x[0]+': '+x[1].error.message);
   const data=new Map((direct.data||[]).map(i=>[String(i.id),{...i,roles:new Set(['proprietario'])}]));
   const roleMap=new Map();for(const [rows,role] of [[owners.data||[],'proprietario'],[tenants.data||[],'inquilino']])for(const row of rows){const id=String(row.immobile_id);if(!roleMap.has(id))roleMap.set(id,new Set());roleMap.get(id).add(role);}
