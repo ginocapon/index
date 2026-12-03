@@ -5,7 +5,7 @@
 var gm={map:null,layers:{},cur:'mappa',cat:false,pins:null,rows:[],sel:null,L:null};
 var ADE_WMS='https://wms.cartografia.agenziaentrate.gov.it/inspire/wms/ows01.php';
 // Endpoint di ricerca particella (proxy con CORS). Vuoto = ricerca non attiva, resta il livello grafico.
-function lookupUrl(){return (window.GEOMAPPING_LOOKUP_URL||'');}
+function lookupUrl(){return (window.GEOMAPPING_LOOKUP_URL||'https://ancient-river-d1ac.immobiliarerighettopadova.workers.dev');}
 var TIPI=[['red','appartamento, attico, loft',/appartament|attico|loft/i],['gold','bi-tri-quadri-familiare, schiera',/familiare|schiera/i],['gold','casa singola, villa',/villa|casa singola|casa indip/i],['blue','negozi, uffici, capannoni, attività',/negozi|uffic|capannon|attivit/i],['green','terreno',/terren/i],['brown','rustico',/rustic/i],['purple','posto auto, garage, box',/garage|box|posto auto/i],['black','hotel, agriturismo, B&B',/hotel|agrit|b&b/i],['white','cantina',/cantin/i],['white','varie',/.*/]];
 var COL={red:'#d93a2b',gold:'#e0b92c',blue:'#2a4fa8',green:'#3b9a3b',brown:'#a87c3a',purple:'#a83aa8',black:'#222',white:'#fff'};
 function $(id){return document.getElementById(id);}
