@@ -4,7 +4,7 @@
 (function(){'use strict';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TEST_ONLY='gino@righettoimmobiliare.it';
-const ALLOW_CLIENTS=false; /* resta false finche' Gino non da' ok scritto all'invio ai clienti */
+const MAX_RCP=10; /* un invio = pochi destinatari scelti a mano dall'utente; niente invii in blocco */
 const SENDERS=[['gino@righettoimmobiliare.it','Capon Gino'],['info@righettoimmobiliare.it','Righetto Immobiliare'],['linda@righettoimmobiliare.it','Righetto Linda'],['ginevra@righettoimmobiliare.it','Righetto Ginevra'],['affitti@righettoimmobiliare.it','Righetto Immobiliare Affitti']];
 const BY_USER={'5f55e259-0d0b-46d9-8d77-17ab33db0fdf':'gino@righettoimmobiliare.it','d082a978-3da9-4eeb-94c9-8cf885230161':'linda@righettoimmobiliare.it'};
 const LANGS=[['it','Italiano'],['en','Inglese'],['fr','Francese'],['de','Tedesco'],['es','Spagnolo'],['ru','Russo'],['cn','Cinese'],['ar','Arabo'],['pt','Portoghese']];
@@ -44,22 +44,32 @@ async function open({clientIds=[],propertyIds=[],isCurrent=()=>true,modelId=null
   $('[data-cnt]').textContent=sel.size;
   const rcp=recips();const why=[];
   if(!rcp.length)why.push('inserisci un destinatario');
-  else if(!rcp.every(a=>a===TEST_ONLY))why.push('INVIO AI CLIENTI BLOCCATO (serve ok scritto di Gino). Per fare una prova scrivi come unico destinatario '+TEST_ONLY);
+  else if(testRecipient&&!rcp.every(a=>a===TEST_ONLY))why.push('email privacy: per ora solo prova verso '+TEST_ONLY+' (ai clienti serve ok di Gino per l\'attivazione)');
+  else if(rcp.length>MAX_RCP)why.push('massimo '+MAX_RCP+' destinatari per invio (niente invii in blocco)');
   if(!$('[data-sub]').value.trim())why.push("scrivi l'oggetto");
   if(files.length)why.push('togli gli allegati (invio con allegati non ancora attivo)');
   if($('[data-sch]').value!=='immediato')why.push('scegli invio "immediato" (programmato non ancora attivo)');
   const ok=!why.length;$('[data-send]').disabled=!ok;
-  $('[data-note]').textContent=ok?'Pronto: la prova parte solo verso '+TEST_ONLY+', nessun cliente la riceve.':'Per attivare Invia eMail: '+why.join('; ')+'.';}
+  $('[data-note]').textContent=ok?'Pronto. Premendo Invia eMail vedi un riepilogo e confermi; nessun invio automatico.':'Per attivare Invia eMail: '+why.join('; ')+'.';}
  function recips(){return ($('[data-to]').value.match(/[^\s<>,;"]+@[^\s<>,;"]+/g)||[]).map(x=>x.toLowerCase());}
  mSel.onchange=draw;$('[data-to]').oninput=draw;$('[data-sub]').oninput=draw;$('[data-sch]').onchange=()=>{$('[data-schx]').hidden=$('[data-sch]').value!=='schedulato';draw();};
  $('[data-x]').onclick=()=>ov.remove();$('[data-clr]').onclick=()=>{sel.clear();draw();};
  const files=[];$('[data-file]').onchange=e=>{files.push(...e.target.files);e.target.value='';$('[data-att]').textContent=files.length;draw();};
  let tm;$('[data-q]').oninput=e=>{clearTimeout(tm);const t=e.target.value.trim().replace(/[%,()]/g,' ');const res=$('[data-res]');if(t.length<2){res.hidden=true;return;}tm=setTimeout(async()=>{const r=await sb.from('immobili').select('id,codice,titolo,comune').eq('attivo',true).or('codice.ilike.%'+t+'%,titolo.ilike.%'+t+'%,comune.ilike.%'+t+'%').limit(10);res.hidden=false;res.innerHTML='';for(const p of r.data||[]){const d=document.createElement('div');d.textContent=[p.codice,p.titolo,p.comune].filter(Boolean).join(' · ');d.onclick=()=>{sel.set(String(p.id),p);res.hidden=true;draw();};res.append(d);}},300);};
- $('[data-send]').onclick=async()=>{const b=$('[data-send]');b.disabled=true;try{const to=recips();if(!(to.length&&to.every(a=>a===TEST_ONLY)))throw Error('Invio ai clienti non attivo.');
-  const tok=(await sb.auth.getSession()).data.session.access_token;const html='<div>'+$('[data-body]').innerHTML+$('[data-cards]').innerHTML+'</div>';
-  const r=await fetch(SUPABASE_URL+'/functions/v1/send-email',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({action:'send_test',to_email:TEST_ONLY,subject:$('[data-sub]').value,html_body:html,sender_email:sSel.value,sender_name:$('[data-n]').value,reply_to:sSel.value})});const j=await r.json();if(j.status!=='sent')throw Error(j.error||'Invio non riuscito');
-  if(ALLOW_CLIENTS)await logHistory(clients,sSel.value,$('[data-sub]').value);
-  $('[data-note]').textContent='Prova inviata a '+TEST_ONLY+'.';}catch(e){$('[data-note]').textContent='Errore: '+(e.message||e);b.disabled=false;}};
+ function personalize(h,name){return h;}
+ function confirmBox(rcp){return new Promise(res=>{const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#000a;z-index:19500;display:flex;align-items:center;justify-content:center';d.innerHTML='<div style="background:#fff;max-width:480px;padding:20px;border:2px solid #0b5d46;font:14px Arial"><h3 style="margin:0 0 10px;color:#0b5d46">Conferma invio email</h3><p><b>Da:</b> '+esc($('[data-n]').value)+' &lt;'+esc(sSel.value)+'&gt;<br><b>A:</b> '+rcp.map(esc).join(', ')+'<br><b>Oggetto:</b> '+esc($('[data-sub]').value)+'<br><b>Immobili:</b> '+sel.size+'</p><p style="font-size:12px;color:#555">La mail parte subito. Ogni invio riuscito viene registrato nello storico del cliente.</p><button data-n1 style="padding:9px 14px">Annulla</button> <button data-y1 style="padding:9px 14px;background:#0b5d46;color:#fff;border:0">Conferma e invia</button></div>';document.body.append(d);d.querySelector('[data-n1]').onclick=()=>{d.remove();res(false);};d.querySelector('[data-y1]').onclick=()=>{d.remove();res(true);};});}
+ async function findClient(addr){const known=clients.find(c=>(c.email||'').toLowerCase()===addr);if(known)return known;const r=await sb.from('clienti').select('id,nome,nome_proprio,cognome,email').ilike('email',addr).limit(2);return (r.data&&r.data.length===1)?r.data[0]:null;}
+ let busy=false,sent=false;
+ $('[data-send]').onclick=async()=>{if(busy||sent)return;const b=$('[data-send]');const to=[...new Set(recips())];if(!to.length||to.length>MAX_RCP||(testRecipient&&!to.every(a=>a===TEST_ONLY))||!$('[data-sub]').value.trim()||files.length)return;
+  if(!(await confirmBox(to)))return;busy=true;b.disabled=true;const note=$('[data-note]');const out=[];
+  try{const tok=(await sb.auth.getSession()).data.session.access_token;const u=await sb.auth.getUser();const me=u.data?.user?.email||null;
+   for(const addr of to){note.textContent='Invio a '+addr+'...';const c=await findClient(addr);let h='<div>'+$('[data-body]').innerHTML+$('[data-cards]').innerHTML+'</div>';
+    if(c){const nm=window.clienteDisplayName?clienteDisplayName(c):(c.nome||'');h=h.replace(/\[nome_cliente\]/g,esc(c.nome_proprio||'')).replace(/\[cognome_cliente\]/g,esc(c.cognome||''));}
+    let st='errore';try{const r=await fetch(SUPABASE_URL+'/functions/v1/send-email',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({action:'send_single',to_email:addr,subject:$('[data-sub]').value,html_body:h,sender_email:sSel.value,sender_name:$('[data-n]').value,reply_to:sSel.value})});const j=await r.json();st=j.status==='sent'?'inviata':(j.status||'errore')+(j.error?': '+j.error:j.reason?': '+j.reason:'');}catch(e){st='errore: '+(e.message||e);}
+    let log='';if(st==='inviata'){if(c){try{const r=await sb.from('cliente_cronistoria').insert([{cliente_id:c.id,tipo:'nota',testo:'Email inviata da '+sSel.value+' a '+addr+': '+$('[data-sub]').value+(sel.size?' ('+[...sel.values()].map(p=>p.codice).filter(Boolean).join(', ')+')':''),autore:me}]);log=r.error?' (inviata ma NON registrata nello storico: '+r.error.message+')':' (registrata nello storico)';}catch(e){log=' (inviata ma NON registrata nello storico)';}}else log=' (nessuna scheda cliente con questa email: non registrata nello storico)';}
+    out.push(addr+': '+st+log);}
+   sent=out.every(x=>/: inviata/.test(x));note.innerHTML=out.map(esc).join('<br>');if(!sent){busy=false;b.disabled=false;}
+  }catch(e){note.textContent='Errore: '+(e.message||e);busy=false;b.disabled=false;}};
  draw();
 }
 window.RighettoEmailComposer=Object.freeze({open});
