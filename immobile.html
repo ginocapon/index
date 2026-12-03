@@ -919,6 +919,17 @@ function showError() {
   if (robots) robots.setAttribute('content', 'noindex, follow');
   if (!robots) { robots = document.createElement('meta'); robots.name = 'robots'; robots.content = 'noindex, follow'; document.head.appendChild(robots); }
   document.title = 'Immobile non disponibile | Righetto';
+  // Affitti residenziali (LF): nessun cellulare, solo fisso + info@
+  var qs = decodeURIComponent((new URLSearchParams(window.location.search).get('s')) || '').toLowerCase();
+  if (/-affitto-residenziale-|-lf\d/.test(qs) && !/commerciale/.test(qs)) {
+    var mc = document.getElementById('mainContent'); if (mc) mc.style.display = 'none';
+    var ep = document.querySelector('#errorPage .error-page');
+    if (ep && !document.getElementById('errorRentContact')) {
+      var c = document.createElement('p'); c.id = 'errorRentContact'; c.style.cssText = 'font-size:.9rem;margin-top:1rem';
+      c.innerHTML = 'Per gli affitti residenziali chiama l\'ufficio <a href="tel:+390498843484" style="color:#fff;text-decoration:underline">049 884 3484</a> oppure scrivi a <a href="mailto:info@righettoimmobiliare.it" style="color:#fff;text-decoration:underline">info@righettoimmobiliare.it</a>.';
+      ep.insertBefore(c, ep.querySelector('a'));
+    }
+  }
 }
 
 function hideLoading() {
