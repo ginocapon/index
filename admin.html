@@ -18389,6 +18389,8 @@ navGroup('Clienti',[['clienti','Elenco clienti / proprietari'],['new-client','Nu
 var activities=document.createElement('a');activities.href=navUrl('attivita');activities.style.textDecoration='none';activities.className='rh-nav-direct';activities.dataset.section='attivita';activities.textContent='Attività';activities.onclick=function(e){if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();closeNavMenus();window.showSection('attivita');};nav.appendChild(activities);
 navGroup('Marketing',[['blog','Blog'],['emailmarketing','Email marketing'],['landing','Landing pages']]);
 navGroup('Controllo',[['analytics','Speed'],['impostazioni','Impostazioni']]);
+var geoLink=document.createElement('a');geoLink.href=navUrl('geomapping');geoLink.className='rh-nav-direct';geoLink.style.textDecoration='none';geoLink.dataset.section='geomapping';geoLink.textContent='GeoMapping';geoLink.onclick=function(e){if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();closeNavMenus();window.showSection('geomapping');};nav.appendChild(geoLink);
+var fattLink=document.createElement('a');fattLink.href=navUrl('fatture');fattLink.className='rh-nav-direct';fattLink.style.textDecoration='none';fattLink.dataset.section='fatture';fattLink.textContent='Fatturazione';fattLink.onclick=function(e){if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();closeNavMenus();window.showSection('fatture');};nav.appendChild(fattLink);
 wrap.remove();
 document.addEventListener('pointerdown',function(e){if(!nav.contains(e.target))closeNavMenus();});
 document.querySelector('.content').insertBefore(nav,home);
