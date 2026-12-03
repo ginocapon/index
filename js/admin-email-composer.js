@@ -37,13 +37,19 @@ async function open({clientIds=[],propertyIds=[],isCurrent=()=>true,modelId=null
  const sel=new Map(props.map(p=>[String(p.id),p]));
  const setName=()=>{$('[data-n]').value=(SENDERS.find(x=>x[0]===sSel.value)||[])[1]||'';};setName();sSel.onchange=()=>{setName();draw();};
  $('[data-to]').value=clients.map(c=>(c.email?'"'+((window.clienteDisplayName?clienteDisplayName(c):c.nome)||'').replace(/"/g,'')+'" <'+c.email+'>':'')).filter(Boolean).join(', ');
- $('[data-sub]').value=subject||(sel.size?'Proposta immobili':'');
+ $('[data-sub]').value=subject||(sel.size?'Proposta immobili':'Comunicazione da Righetto Immobiliare');
  if(testRecipient)$('[data-to]').value=TEST_ONLY;
  function draw(){const m=mods.find(x=>x.id===mSel.value);const c=clients[0]||{};let h=m?m.html:'';h=h.replace(/\[nome_cliente\]/g,esc(c.nome_proprio||'')).replace(/\[cognome_cliente\]/g,esc(c.cognome||'')).replace(/\[link_informativa_privacy\]/g,'<a href="https://righettoimmobiliare.it/privacy.html">informativa sulla privacy</a>').replace(/\[email_agenzia\]/g,'info@righettoimmobiliare.it').replace(/\[link_firma_privacy\]/g,'<i>[link firma consenso: percorso di firma non ancora attivo nel nuovo gestionale]</i>');$('[data-body]').innerHTML=safeHtml(h);
   $('[data-cards]').innerHTML=[...sel.values()].map(p=>'<p style="border-top:1px solid #ddd;padding-top:6px;text-align:left"><b>'+esc(p.codice||'')+'</b> '+esc(p.titolo||'')+' '+esc(p.comune||'')+'</p>').join('');
   $('[data-cnt]').textContent=sel.size;
-  const rcp=recips();const ok=rcp.length>0&&rcp.every(a=>a===TEST_ONLY)&&!files.length&&$('[data-sub]').value.trim()&&$('[data-sch]').value==='immediato';$('[data-send]').disabled=!ok;
-  $('[data-note]').textContent=ok?'Prova: invio solo a '+TEST_ONLY+'. Nessun cliente.':(files.length?'Allegati: invio con allegati non ancora attivo. ':'')+'Invio ai clienti non attivo: serve ok scritto di Gino. Per provare, inserisci come unico destinatario '+TEST_ONLY+' (invio immediato).';}
+  const rcp=recips();const why=[];
+  if(!rcp.length)why.push('inserisci un destinatario');
+  else if(!rcp.every(a=>a===TEST_ONLY))why.push('INVIO AI CLIENTI BLOCCATO (serve ok scritto di Gino). Per fare una prova scrivi come unico destinatario '+TEST_ONLY);
+  if(!$('[data-sub]').value.trim())why.push("scrivi l'oggetto");
+  if(files.length)why.push('togli gli allegati (invio con allegati non ancora attivo)');
+  if($('[data-sch]').value!=='immediato')why.push('scegli invio "immediato" (programmato non ancora attivo)');
+  const ok=!why.length;$('[data-send]').disabled=!ok;
+  $('[data-note]').textContent=ok?'Pronto: la prova parte solo verso '+TEST_ONLY+', nessun cliente la riceve.':'Per attivare Invia eMail: '+why.join('; ')+'.';}
  function recips(){return ($('[data-to]').value.match(/[^\s<>,;"]+@[^\s<>,;"]+/g)||[]).map(x=>x.toLowerCase());}
  mSel.onchange=draw;$('[data-to]').oninput=draw;$('[data-sub]').oninput=draw;$('[data-sch]').onchange=()=>{$('[data-schx]').hidden=$('[data-sch]').value!=='schedulato';draw();};
  $('[data-x]').onclick=()=>ov.remove();$('[data-clr]').onclick=()=>{sel.clear();draw();};
