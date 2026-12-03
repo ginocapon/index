@@ -5,7 +5,7 @@
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TEST_ONLY='gino@righettoimmobiliare.it';
 const ALLOW_CLIENTS=false; /* resta false finche' Gino non da' ok scritto all'invio ai clienti */
-const SENDERS=[['gino@righettoimmobiliare.it','Capon Gino'],['info@righettoimmobiliare.it','Righetto Immobiliare'],['linda@righettoimmobiliare.it','Righetto Linda'],['affitti@righettoimmobiliare.it','Righetto Immobiliare Affitti']];
+const SENDERS=[['gino@righettoimmobiliare.it','Capon Gino'],['info@righettoimmobiliare.it','Righetto Immobiliare'],['linda@righettoimmobiliare.it','Righetto Linda'],['ginevra@righettoimmobiliare.it','Righetto Ginevra'],['affitti@righettoimmobiliare.it','Righetto Immobiliare Affitti']];
 const BY_USER={'5f55e259-0d0b-46d9-8d77-17ab33db0fdf':'gino@righettoimmobiliare.it','d082a978-3da9-4eeb-94c9-8cf885230161':'linda@righettoimmobiliare.it'};
 const LANGS=[['it','Italiano'],['en','Inglese'],['fr','Francese'],['de','Tedesco'],['es','Spagnolo'],['ru','Russo'],['cn','Cinese'],['ar','Arabo'],['pt','Portoghese']];
 let models=null;
