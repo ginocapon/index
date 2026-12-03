@@ -35,8 +35,12 @@ async function onClick(ev){var lat=ev.latlng.lat,lng=ev.latlng.lng;var pop=gm.L.
  try{var p=await lookup(lat,lng);if(p.error){pop.setContent(esc(p.error));return;}gm.sel={lat:lat,lng:lng,p:p};
   pop.setContent('<ul class="gm-info"><li>Comune : '+esc(p.nome?p.nome+' ('+p.comune+')':p.comune)+'</li><li>Foglio: '+esc(p.foglio)+'</li><li>Particella: '+esc(p.particella)+'</li></ul><button class="btn btn-primary btn-sm" onclick="GeoMapping.visura()">Visura intestatari (AdE, con SPID)</button>');}
  catch(e){pop.setContent(esc(e.message));}}
-function visura(){var s=gm.sel;if(!s)return;var t='Visura gratuita Agenzia delle Entrate (SISTER/Cassetto, accesso SPID).\nComune '+(s.p.nome||s.p.comune)+' ('+s.p.comune+'), foglio '+s.p.foglio+', particella '+s.p.particella+'.\nL\'accesso SPID lo approva Gino di persona a ogni sessione; poi gli intestatari si registrano nella scheda immobile.';
- try{navigator.clipboard.writeText(s.p.comune+' foglio '+s.p.foglio+' particella '+s.p.particella);}catch(e){}alert(t+'\n\n(Riferimento copiato negli appunti.)');}
+function visura(){var s=gm.sel;if(!s)return;var rif=(s.p.nome||s.p.comune)+' ('+s.p.comune+'), foglio '+s.p.foglio+', particella '+s.p.particella;
+ try{navigator.clipboard.writeText(rif);}catch(e){}
+ // Pagina ufficiale AdE: "Visure catastali di immobili non di proprieta'" (gratuita dal 1/1/2025, accesso con SPID/CIE/CNS). Nessuna credenziale passa dal nostro sito.
+ window.open('https://www.agenziaentrate.gov.it/portale/schede/fabbricatiterreni/visura-catastale/visura-catastale-online-cittadini','_blank','noopener');
+ var m=$('gmVisuraMsg');if(!m){m=document.createElement('div');m.id='gmVisuraMsg';m.style.cssText='margin:8px 0;padding:10px;border:1px solid #7fb0d8;background:#eef6fc;font-size:.9rem';var st=$('gmStat');st.parentNode.insertBefore(m,st);}
+ m.innerHTML='<b>Visura intestatari</b>: si e\' aperta la pagina ufficiale dell\'Agenzia delle Entrate (servizio gratuito). 1) Accedi con SPID e approva sull\'app. 2) Scegli "Visure catastali di immobili non di proprieta\'". 3) Incolla il riferimento (gia\' copiato): <b>'+esc(rif)+'</b>. Gli intestatari che trovi si registrano nella scheda immobile.';}
 async function load(){var r=await window.sb.from('immobili').select('id,codice,titolo,tipo_operazione,categoria,tipologia,comune,indirizzo,prezzo,camere,bagni_totali,stato_manutenzione,lat,lng,attivo,venduto,affittato').eq('attivo',true);if(r.error)throw r.error;gm.rows=(r.data||[]).filter(function(x){return !x.venduto&&!x.affittato;});}
 async function init(){var host=$('gmMap');if(!host||gm.map)return drawPins();
  try{gm.L=await loadLeaflet();var L=gm.L;await load();
