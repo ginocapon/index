@@ -196,13 +196,13 @@ const FAQ_DATA = [
   // ── INFO AGENZIA ──
   {
     k: ['domanda', 'informazione', 'curiosità', 'chiedere', 'costa chiedere'],
-    r: '💬 **Una domanda non costa nulla**\n\nChiedere un\'informazione è **gratuito**: puoi telefonare, scrivere su WhatsApp o passare in ufficio anche solo per un dubbio. Si parla di incarico solo se un giorno lo decidi tu.\n\n📞 **049.8843484** · WhatsApp **349 736 5930** · Via Roma 96, Limena',
+    r: '💬 **Una domanda non costa nulla**\n\nChiedere un\'informazione è **gratuito**: puoi telefonare, scrivere su WhatsApp o passare in ufficio anche solo per un dubbio. Si parla di incarico solo se un giorno lo decidi tu.\n\n📞 **049.8843484** · email **info@righettoimmobiliare.it** · Via Roma 96, Limena',
     blog: 'blog-una-domanda-non-costa-nulla',
     blogTitle: 'Una domanda non costa nulla'
   },
   {
     k: ['orari', 'apertura', 'chiuso', 'aperto', 'quando'],
-    r: "Per conoscere gli orari aggiornati e fissare un appuntamento chiama il numero fisso 049 8843484. Gino segue vendite e locazioni commerciali al 348 8621888; Linda segue locazioni residenziali e studenti al 349 7365930. Un appuntamento concordato evita viaggi a vuoto."
+    r: "Per conoscere gli orari aggiornati e fissare un appuntamento chiama il numero fisso 049 8843484. Per affitti residenziali e studenti usa sempre il numero fisso 049 8843484 o scrivi a info@righettoimmobiliare.it. Un appuntamento concordato evita viaggi a vuoto."
   },
   {
     k: ['dove', 'sede', 'indirizzo', 'ufficio', 'trovare'],

@@ -1,7 +1,7 @@
 /* Contact display routing only. No lead sends or notification-recipient changes. */
 (function(w){
 'use strict';
-const people={linda:{name:'Linda Righetto',phone:'393497365930',display:'349 736 5930',email:'linda@righettoimmobiliare.it'},gino:{name:'Gino Capon',phone:'393488621888',display:'348 862 1888',email:'gino@righettoimmobiliare.it'}};
+const people={linda:{name:'Linda Righetto',phone:'390498843484',display:'049 884 3484',email:'info@righettoimmobiliare.it'},gino:{name:'Gino Capon',phone:'393488621888',display:'348 862 1888',email:'gino@righettoimmobiliare.it'}};
 const norm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[_-]/g,' ');
 function typeLabels(d){
  const dictionary=w.RighettoPublicTypes&&w.RighettoPublicTypes.dictionary;
@@ -33,7 +33,7 @@ function card(key){const p=people[key];return '<strong>'+p.name+'</strong><br><a
 function html(key){return key==='choose'?'<strong>Affitti residenziali e studenti</strong><br>'+card('linda')+'<br><br><strong>Vendite, affitti commerciali e altri servizi</strong><br>'+card('gino'):card(key||'gino');}
 function plain(key){if(key==='choose')return 'Affitti residenziali e studenti: Linda Righetto, '+people.linda.display+', '+people.linda.email+'. Vendite, affitti commerciali e altri servizi: Gino Capon, '+people.gino.display+', '+people.gino.email+'.';const p=people[key]||people.gino;return p.name+': '+p.display+' · '+p.email;}
 const page=w.location? w.location.pathname.split('/').pop().replace(/\.html$/,''):'';
-let context=page==='linda-righetto'?'linda':(/affitt|locaz/.test(page)?'choose':'gino');
+let context=page==='linda-righetto'?'linda':(/affitt|locaz/.test(page)?(/commerc|negozi|ufficio|capannon/.test(page)?'choose':'linda'):'gino');
 function setContext(d){context=typeof d==='string'?(people[d]||d==='choose'?d:'gino'):classify(d);update();return context;}
 function current(){return context;}
 function routeAnchor(a){
@@ -46,7 +46,7 @@ function routeAnchor(a){
  const p=people[context]||people.gino;
  if(a.textContent==='Scegli il referente')a.innerHTML=a.dataset.rigOriginalText;
  if(u.protocol==='tel:'){a.href='tel:+'+p.phone;if(/^(?:\+39\s*)?(?:349\s*736\s*5930|348\s*862\s*1888)(?:\s*\(cell\.\))?$/.test(a.textContent.trim())){if(a.children.length&&a.lastChild&&a.lastChild.nodeType===3){if(a.lastChild.textContent!==' '+p.display)a.lastChild.textContent=' '+p.display;}else if(a.textContent!==p.display)a.textContent=p.display;}}
- else if(u.hostname==='wa.me'){u.pathname='/'+p.phone;a.href=u.toString();}
+ else if(u.hostname==='wa.me'){if(context==='linda'){a.href='tel:+'+p.phone;a.removeAttribute('target');a.removeAttribute('rel');const ws=document.createTreeWalker(a,4);let n;while((n=ws.nextNode())){if(/WhatsApp/i.test(n.textContent))n.textContent=n.textContent.replace(/(Scrivi(?:ci)? su |Chatta su )?WhatsApp( Linda)?/i,'Chiama '+p.display);}}else{u.pathname='/'+p.phone;a.href=u.toString();}}
  a.title=p.name+' - '+p.display;
 }
 function update(){
