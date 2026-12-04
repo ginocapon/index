@@ -10,10 +10,10 @@ const STATO={in_coda:'In coda',attesa_sms:'Serve il codice SMS',in_corso:'In cor
 let seen=null,timer=null,smsOpen=false;
 function toast(html,onclick){
  let host=document.getElementById('rv-toasts');
- if(!host){host=document.createElement('div');host.id='rv-toasts';host.style.cssText='position:fixed;top:12px;right:12px;z-index:100002;display:flex;flex-direction:column;gap:8px;max-width:320px';document.body.appendChild(host);}
+ if(!host){host=document.createElement('div');host.id='rv-toasts';host.style.cssText='position:fixed;top:12px;right:332px;z-index:2147483000;display:flex;flex-direction:column;gap:8px;max-width:320px';document.body.appendChild(host);}
  const t=document.createElement('div');t.style.cssText='background:#0b5d46;color:#fff;border-radius:6px;padding:12px 14px;font:14px Arial;box-shadow:0 2px 10px rgba(0,0,0,.3);cursor:pointer';
- t.innerHTML=html+'<div style="font-size:11px;opacity:.8;margin-top:4px">Tocca per aprire · si chiude da solo</div>';
- t.onclick=()=>{t.remove();if(onclick)onclick();};host.appendChild(t);setTimeout(()=>t.remove(),20000);
+ t.innerHTML=html+'<div style="font-size:11px;opacity:.8;margin-top:4px">Tocca per aprire · resta finche non lo chiudi</div>';
+ t.onclick=()=>{t.remove();if(onclick)onclick();};host.appendChild(t);return t;
 }
 function label(r){
  const a=r.via?((r.toponimo||'Via')+' '+r.via+(r.civico?' '+r.civico:'')+(r.comune?', '+r.comune:'')):'';
@@ -49,15 +49,27 @@ function openRequest(pref){
   m.remove();toast('Richiesta messa in coda: '+esc(label(r.data)));poll();
  });
 }
+function ackGet(){try{return JSON.parse(localStorage.getItem('rv_ack')||'{}');}catch(e){return {};}}
+function ackSet(id,st){const a=ackGet();a[id]=st;try{localStorage.setItem('rv_ack',JSON.stringify(a));}catch(e){}}
+/* Finestrella SMS: pannello fisso in alto a destra, sempre davanti, senza sfondo che blocca: si puo lavorare mentre aspetta.
+   Non si chiude cliccando fuori; sparisce solo quando il codice e inviato. "Riduci" la riporta a una barra piccola, mai persa. */
 async function openSms(r){
- if(smsOpen)return;smsOpen=true;const m=shell('Codice SMS di Idealista');m._onclose=()=>{smsOpen=false;};
- m.querySelector('[data-body]').innerHTML='<p>Idealista ha mandato un SMS per la richiesta:<br><b>'+esc(label(r))+'</b></p><label style="display:block;margin:8px 0">Codice a 6 cifre <input data-code inputmode="numeric" maxlength="8" autocomplete="one-time-code" style="padding:6px;width:140px;font-size:18px"></label><button data-ok style="background:#0b5d46;color:#fff;border:0;padding:8px 16px;border-radius:4px">Invia codice</button> <span data-msg style="font-size:12px;color:#a00"></span><p style="font-size:11px;color:#555">Il codice vale una volta sola e viene cancellato appena usato.</p>';
- m.addEventListener('click',async e=>{if(e.target.dataset.ok===undefined)return;const code=(m.querySelector('[data-code]').value||'').replace(/\D/g,'');const msg=m.querySelector('[data-msg]');
+ let p=document.getElementById('rv-sms');
+ if(p){if(p.dataset.id===r.id)return;p.remove();}
+ p=document.createElement('div');p.id='rv-sms';p.dataset.id=r.id;
+ p.style.cssText='position:fixed;top:12px;right:12px;z-index:2147483001;width:300px;background:#fff;border:3px solid #0b5d46;border-radius:8px;padding:12px;font:14px Arial;box-shadow:0 4px 18px rgba(0,0,0,.4)';
+ p.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#0b5d46">Codice SMS di Idealista</b><button data-min type="button" title="Riduci" style="font-size:16px;border:0;background:none;cursor:pointer">&#8211;</button></div>'
+ +'<div data-main><p style="margin:8px 0">Idealista ha mandato un SMS per:<br><b>'+esc(label(r))+'</b></p><input data-code inputmode="numeric" maxlength="8" autocomplete="one-time-code" placeholder="Codice" style="padding:6px;width:120px;font-size:18px"> <button data-ok type="button" style="background:#0b5d46;color:#fff;border:0;padding:8px 14px;border-radius:4px">Invia</button> <div data-msg style="font-size:12px;color:#a00;margin-top:4px"></div><div style="font-size:11px;color:#555;margin-top:4px">Vale una volta sola e si cancella appena usato.</div></div>';
+ document.body.appendChild(p);
+ const main=p.querySelector('[data-main]');
+ p.querySelector('[data-min]').onclick=()=>{const h=main.style.display==='none';main.style.display=h?'':'none';p.style.width=h?'300px':'210px';};
+ p.querySelector('[data-ok]').onclick=async e=>{const code=(p.querySelector('[data-code]').value||'').replace(/\D/g,'');const msg=p.querySelector('[data-msg]');
   if(code.length<4){msg.textContent='Scrivi il codice ricevuto.';return;}
   e.target.disabled=true;const u=await sb.from(T).update({codice_sms:code,stato:'in_corso',aggiornato_il:new Date().toISOString()}).eq('id',r.id).eq('stato','attesa_sms');
   if(u.error){msg.textContent='Errore: '+u.error.message;e.target.disabled=false;return;}
-  m.remove();smsOpen=false;toast('Codice inviato. Cerco la visura...');
- });
+  p.remove();toast('Codice inviato. Cerco la visura...');
+ };
+ const inp=p.querySelector('[data-code]');try{inp.focus({preventScroll:true});}catch(e){}
 }
 async function openList(){
  const m=shell('Visure richieste');const b=m.querySelector('[data-body]');const L=await list(40);
@@ -68,16 +80,19 @@ async function openList(){
 async function poll(){
  try{
   const L=await list(30);if(L.error)return;
-  const cur={};for(const r of L.rows)cur[r.id]=r.stato;
-  if(seen){for(const r of L.rows){const prev=seen[r.id];
-   if(r.stato==='attesa_sms'&&prev!=='attesa_sms')openSms(r);
-   if(r.stato==='pronta'&&prev&&prev!=='pronta')toast('<b>Visura pronta</b><br>'+esc(label(r)),()=>openList());
-   if(r.stato==='errore'&&prev&&prev!=='errore')toast('<b>Visura non riuscita</b><br>'+esc(label(r))+(r.esito?'<br>'+esc(r.esito):''),()=>openList());}}
-  else{const w=L.rows.find(r=>r.stato==='attesa_sms');if(w)openSms(w);}
-  seen=cur;
+  const ack=ackGet();const now=Date.now();
+  const w=L.rows.find(r=>r.stato==='attesa_sms');
+  const open=document.getElementById('rv-sms');
+  if(w)openSms(w);else if(open)open.remove();
+  for(const r of L.rows){
+   const fresh=now-new Date(r.aggiornato_il||r.creato_il).getTime()<86400000;
+   if(r.stato==='pronta'&&fresh&&ack[r.id]!=='pronta'){ackSet(r.id,'pronta');toast('<b>Visura pronta</b><br>'+esc(label(r)),()=>openList());}
+   if(r.stato==='errore'&&fresh&&ack[r.id]!=='errore'){ackSet(r.id,'errore');toast('<b>Visura non riuscita</b><br>'+esc(label(r))+(r.esito?'<br>'+esc(r.esito):''),()=>openList());}
+  }
+  if(w){clearInterval(timer);timer=setInterval(poll,5000);}else if(L.rows.some(r=>r.stato==='in_coda'||r.stato==='in_corso')){clearInterval(timer);timer=setInterval(poll,8000);}else{clearInterval(timer);timer=setInterval(poll,15000);}
  }catch(e){console.warn('visure',e);}
 }
-function start(){if(timer)return;poll();timer=setInterval(poll,15000);}
+function start(){if(timer)return;poll();timer=setInterval(poll,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});window.addEventListener('hashchange',poll);}
 function mountButton(){
  if(document.getElementById('rv-open'))return;const b=document.createElement('button');b.id='rv-open';b.type='button';b.textContent='Visure';
  b.style.cssText='position:fixed;bottom:12px;left:12px;z-index:9000;background:#0b5d46;color:#fff;border:0;border-radius:20px;padding:8px 14px;font:700 13px Arial;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.3)';b.onclick=openList;document.body.appendChild(b);
