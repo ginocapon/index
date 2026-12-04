@@ -1,0 +1,5 @@
+# Articolo ipoteca dopo il mutuo, 4 dicembre 2026
+
+Approvazione Gino WhatsApp 4 dic 14:25 ("ok procedi") su anteprima privata File w8l392hpvjl2 (IT + 9 lingue). Autore redazionale, fonti esplicite (Agenzia delle Entrate x4, Notariato x4), nessun dato di mercato o tariffa. Registrazioni admin, blog, home, sitemap root+International, llms. Nessuna immagine dedicata (quindi nessun FOTO AI); og:image su img/og-default.webp. Card hub senza immagine. Nessun upload Supabase, nessun invio social/email.
+
+International: nove traduzioni integrali dallo stesso File approvato (en, ar, tr, pt-br, es, de, fr, nl, sv), nota di traduzione editoriale non revisionata da madrelingua in ogni pagina, hreflang reciproco tra le 10 lingue + x-default, canonical per pagina, schema BlogPosting/FAQPage/BreadcrumbList coerenti, card sulle 9 hub esistenti (how-it-works per en/es/tr/pt-br/ar, home per de/fr/nl/sv). Arabo RTL. DE/FR/NL/SV contatto verso /international/contact/ (EN), come da regola 27 nov. Nessun vecchio articolo riscritto.
