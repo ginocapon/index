@@ -2993,9 +2993,6 @@ tr:hover td { background: rgba(206,224,143,0.06); }
                   ⚠️ Tutti i dati catastali e i relativi PDF sono <strong>riservati</strong> — non visibili agli utenti pubblici
                 </div>
 
-                <style>@media(max-width:400px){#catastoSetupPanel{box-sizing:border-box;max-width:calc(100vw - 32px);min-width:0}#catastoSetupPanel button{max-width:100%;height:auto;text-align:left}}</style>
-                <!-- CATASTO SETUP OFF: riepilogo locale, nessun accesso esterno -->
-                <div id="catastoSetupPanel" style="grid-column:1/-1;background:var(--sfondo,#faf8f5);border:1px solid var(--caffe3);border-radius:8px;padding:16px;margin-bottom:16px;font-size:0.82rem;line-height:1.6;overflow-wrap:anywhere"></div>
 
                 <!-- Totali -->
                 <div class="form-grid" style="margin-bottom:16px">
@@ -5138,7 +5135,7 @@ META_IG_USER_ID=...</pre>
       <!-- ═══ SEZIONE DOCUMENTI GENERALI ═══ -->
       <div class="section" id="sec-documentigenerali">
         <div id="moduliGenBox" style="margin:0 0 14px;background:#fff;border:1px solid #d9e2e7;border-radius:10px;padding:10px 14px">
-          <iframe id="moduliGenFrame" title="Modulistica - modelli e documenti salvati" style="display:block;width:100%;height:82vh;min-height:560px;border:0;border-radius:8px;background:#fff" data-src="modulistica/genera-modulo.html?v=20261204-elenco-completo-v1"></iframe>
+          <iframe id="moduliGenFrame" title="Modulistica - modelli e documenti salvati" style="display:block;width:100%;height:82vh;min-height:560px;border:0;border-radius:8px;background:#fff" data-src="modulistica/genera-modulo.html?v=20261204-rapido-v1"></iframe>
         </div>
         <script>window.RighettoModulisticaContext=null;
 window.openModuliForEntity=async function(kind,id,opts){opts=opts||{};
@@ -8926,7 +8923,7 @@ function renderUnitaCatastali() {
   const attr=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const el = document.getElementById('unitaCatastaliList');
   if (!currentUnitaCatastali.length) {
-    el.innerHTML = '<div style="font-size:0.78rem;color:var(--caffe2);padding:8px;text-align:center">Nessuna unità — clicca + Aggiungi Unità</div>';
+    el.innerHTML = '';
     return;
   }
   el.innerHTML = currentUnitaCatastali.map((u, i) => `
