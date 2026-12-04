@@ -17101,7 +17101,7 @@ showSection = function(name) {
 
     let cardsHtml = matches.map(i => buildPropertyCardHtml(i)).join('');
 
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html body .rig-property-dot{width:28px;height:28px;flex:0 0 28px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;font:700 13px/1 system-ui,sans-serif;color:#10260f}</style></head>
 <body style="margin:0;padding:0;background:#f5f3ef;font-family:Georgia,'Times New Roman',serif">
 <div style="max-width:620px;margin:0 auto;background:#ffffff">
   <div style="background:linear-gradient(135deg,#1a1a2e,#16213e);padding:28px;text-align:center">
@@ -18479,7 +18479,7 @@ window.rigOwnerReady(()=>{if(typeof sb!=='undefined')bindAuthenticatedNavigation
 <link rel="stylesheet" href="css/admin-ampliamento.css?v=20261115-uniform-activities-v1"><script type="module" src="js/activity-features-entry.mjs?v=20261115-label-close-v1"></script>
 <script type="module" src="js/speed-entry.mjs?v=20261120-order-goals-v1"></script>
 <script type="module">
-import {renderIndicators,invalidateIndicators,indicatorSortValue,renderMobileIndicators} from './js/indicator-ui.mjs?v=20261120-mobile-dots';
+import {renderIndicators,invalidateIndicators,indicatorSortValue,renderMobileIndicators} from './js/indicator-ui.mjs?v=20261204-numeri-v1';
 // Past appointments remain in the event count but do not produce a dot.
 window.RighettoPropertyIndicators={sortValue:id=>indicatorSortValue(id,window.RighettoGatedPrincipal),render:()=>renderIndicators({db:sb,principal:window.RighettoGatedPrincipal,principalNow:()=>window.RighettoGatedPrincipal,temporalPolicy:'not-past'})};
 window.RighettoMobilePropertyIndicators={render:({read=true}={})=>renderMobileIndicators({db:sb,principal:window.RighettoGatedPrincipal,principalNow:()=>window.RighettoGatedPrincipal,temporalPolicy:'not-past',read})};

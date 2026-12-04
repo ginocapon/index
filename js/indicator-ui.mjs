@@ -17,9 +17,9 @@ export async function renderIndicators({db,principal,principalNow,temporalPolicy
    let nextExpiry=Infinity;
    for(let i=0;i<rows.length;i++){
     const cell=cells[i];if(!cell)continue;const item=data.get(ids[i]),event=eventSignal({events:item.events,temporalPolicy,now:clock});cell.replaceChildren();
-    const add=(color,label)=>{const dot=document.createElement('span');dot.className='rig-property-dot rig-property-dot-'+color;dot.role='img';dot.ariaLabel=label;dot.title=label;cell.append(dot);};
-    if(item.activity.active)add('orange','Attività in corso');
-    if(event.kind)add(event.kind,event.label);
+    const add=(color,label,count)=>{const dot=document.createElement('span');dot.className='rig-property-dot rig-property-dot-'+color;dot.role='img';dot.ariaLabel=label+(count?': '+count:'');dot.title=label;if(count)dot.textContent=String(count);cell.append(dot);};
+    if(item.activity.active)add('orange','Attività in corso',item.activity.agendaIds.length+item.activity.taskIds.length);
+    if(event.kind)add(event.kind,event.label,event.eventIds.length);
     sortValues.set(String(ids[i]),(item.activity.active?4:0)+(event.kind==='green'?2:event.kind==='light'?1:0));
     cell.title=[item.activity.active?'Attività in corso':'',event.label].filter(Boolean).join(' · ')||'Nessuna attività o appuntamento aperto verificato';
     for(const entry of item.events){const end=+new Date(entry.ends_at||entry.starts_at);if(end>+clock)nextExpiry=Math.min(nextExpiry,end);}
@@ -54,8 +54,8 @@ export async function renderMobileIndicators({db,principal,principalNow,temporal
    for(let n=0;n<ids.length;n++){
     const item=data.get(ids[n]);if(!item)throw Error('Immobile non verificato');
     const event=eventSignal({events:item.events,temporalPolicy,now:clock}),cell=cells[n];cell.replaceChildren();
-    const add=(color,label)=>{const dot=document.createElement('span');dot.className='rig-property-dot rig-property-dot-'+color;dot.role='img';dot.ariaLabel=label;dot.title=label;cell.append(dot);};
-    if(item.activity.active)add('orange','Attività in corso');if(event.kind)add(event.kind,event.label);
+    const add=(color,label,count)=>{const dot=document.createElement('span');dot.className='rig-property-dot rig-property-dot-'+color;dot.role='img';dot.ariaLabel=label+(count?': '+count:'');dot.title=label;if(count)dot.textContent=String(count);cell.append(dot);};
+    if(item.activity.active)add('orange','Attività in corso',item.activity.agendaIds.length+item.activity.taskIds.length);if(event.kind)add(event.kind,event.label,event.eventIds.length);
     cell.title=[item.activity.active?'Attività in corso':'',event.label].filter(Boolean).join(' · ')||'Nessuna attività o appuntamento aperto verificato';cell.setAttribute('aria-label',cell.title);
     const value=(item.activity.active?4:0)+(event.kind==='green'?2:event.kind==='light'?1:0);if(mobileSortValues.get(String(ids[n]))!==value)changed=true;mobileSortValues.set(String(ids[n]),value);
     for(const e of item.events){const end=+new Date(e.ends_at||e.starts_at);if(end>+clock)expiry=Math.min(expiry,end);}
