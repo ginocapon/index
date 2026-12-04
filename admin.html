@@ -5138,14 +5138,14 @@ META_IG_USER_ID=...</pre>
       <!-- ═══ SEZIONE DOCUMENTI GENERALI ═══ -->
       <div class="section" id="sec-documentigenerali">
         <div id="moduliGenBox" style="margin:0 0 14px;background:#fff;border:1px solid #d9e2e7;border-radius:10px;padding:10px 14px">
-          <iframe id="moduliGenFrame" title="Modulistica - modelli e documenti salvati" style="display:block;width:100%;height:82vh;min-height:560px;border:0;border-radius:8px;background:#fff" data-src="modulistica/genera-modulo.html?v=20261204-cliente-v1"></iframe>
+          <iframe id="moduliGenFrame" title="Modulistica - modelli e documenti salvati" style="display:block;width:100%;height:82vh;min-height:560px;border:0;border-radius:8px;background:#fff" data-src="modulistica/genera-modulo.html?v=20261204-cliente-v2"></iframe>
         </div>
         <script>window.RighettoModulisticaContext=null;
 window.openModuliForEntity=async function(kind,id,opts){opts=opts||{};
  if(!['clienti','immobili'].includes(kind)||!/^[-a-zA-Z0-9]+$/.test(String(id||'')))throw Error('Identità scheda non valida');
  var api=document.getElementById('moduliGenFrame')?.contentWindow?.ModulisticaV3;
  if(api?.state?.dirty&&!confirm('Il foglio contiene modifiche non salvate. Aprire la scelta di un altro modulo?'))return false;
- window.RighettoModulisticaContext={kind,id:String(id),principal:window.RighettoGatedPrincipal,model:opts.model||null,companion:opts.companion?String(opts.companion):null};
+ window.RighettoModulisticaContext={kind,id:String(id),principal:window.RighettoGatedPrincipal,model:opts.model||null,companion:opts.companion?String(opts.companion):null,mode:opts.mode==='solo'?'solo':null};
  window.RighettoModulisticaLaunching=true;
  try{const opened=await showSection('documentigenerali');if(opened===false||!document.getElementById('sec-documentigenerali')?.classList.contains('active')){window.RighettoModulisticaContext=null;return false;}}finally{window.RighettoModulisticaLaunching=false;}
  var f=document.getElementById('moduliGenFrame');
@@ -18422,7 +18422,7 @@ window.showSection('home');
 <script>window.RIGHETTO_SYNC_ATTIVA=true;</script>
 <script src="js/admin-agenda.js?v=20261204-pick-v1"></script>
 <script src="js/admin-clienti-upload.js?v=20261122-orange-preview-v1"></script>
-<script src="js/admin-cliente-scheda.js?v=20261204-moduli-v1"></script>
+<script src="js/admin-cliente-scheda.js?v=20261204-moduli-v2"></script>
 <script src="js/admin-client-phone-actions.js?v=20261203-icone-v4-125"></script>
 <script src="js/admin-email-composer.js?v=20261203-mail-v6"></script>
 <script src="js/admin-adeguata-verifica.js?v=20261203-av-v1"></script>
