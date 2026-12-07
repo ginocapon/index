@@ -6261,20 +6261,13 @@ function renderProprietarioCard() {
   }
   const warnLegacy = !id && (nome || tel || email);
   card.style.display = 'block';
+  card.style.padding = '0';
+  card.style.overflow = 'hidden';
   card.innerHTML =
-    '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">' +
-      '<div>' +
-        '<div style="font-weight:700;color:#2c1810;margin-bottom:6px">' + escHtml(nome || '—') + '</div>' +
-        '<div style="color:#555;line-height:1.7">' +
-          (tel ? '📞 ' + escHtml(tel) + '<br>' : '') +
-          (email ? '✉️ ' + escHtml(email) : '') +
-        '</div>' +
-        (warnLegacy ? '<div style="margin-top:8px;font-size:0.72rem;color:#b45309">Scheda legacy: seleziona il cliente dalla ricerca per collegarlo in rubrica.</div>' : '') +
-      '</div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-      (id ? '<button type="button" class="btn btn-secondary btn-sm" onclick="openSchedaProprietario(\'' + escHtml(id) + '\')">Apri / modifica cliente</button>' : '') +
-      '<button type="button" class="btn btn-secondary btn-sm" onclick="clearProprietarioSelection()">Cambia principale</button>' +
-      (document.getElementById('editId').value ? '<button type="button" class="btn btn-secondary btn-sm" onclick="openProprietariImmobile(document.getElementById(\'editId\').value)">Gestisci tutti i proprietari</button>' : '') + '</div>' +
+    '<div style="background:#2e7d32;color:#fff;font-weight:700;padding:6px 12px">Proprietari</div>' +
+    '<div style="padding:6px 12px;font-size:0.75rem;color:#555;border-bottom:1px solid var(--caffe3)">Cognome e nome</div>' +
+    '<div style="padding:8px 12px;font-weight:600">' +
+      (id ? '<a href="#" style="color:#2c1810;text-decoration:underline" onclick="openSchedaProprietario(\'' + escHtml(id) + '\');return false">' + escHtml(nome || '—') + '</a>' : escHtml(nome || '—')) +
     '</div>';
 }
 
@@ -18485,8 +18478,8 @@ window.rigOwnerReady(()=>{if(typeof sb!=='undefined')bindAuthenticatedNavigation
 <script src="js/admin-immobile-layout.js?v=20261206-b2-scheda-v1"></script>
 <script src="js/admin-immobile-cronistoria.js?v=20261205-commenti3"></script>
 <script src="js/admin-b2-open.js?v=20261207-b2open-v1"></script>
-<script src="js/admin-immobile-dati-aggiuntivi.js?v=20261207-scheda-vecchio-v3"></script>
-<script src="js/admin-immobile-scheda-vecchio.js?v=20261207-scheda-vecchio-v3"></script>
+<script src="js/admin-immobile-dati-aggiuntivi.js?v=20261207-scheda-vecchio-v4"></script>
+<script src="js/admin-immobile-scheda-vecchio.js?v=20261207-scheda-vecchio-v4"></script>
 <script src="js/admin-cliente-scheda-verde.js?v=20261207-scheda-verde-v7"></script>
 <script src="js/admin-immobile-scheda-verde.js?v=20261207-scheda-verde-v7"></script>
 <script src="js/admin-immobile-inquilini-link.js?v=20261207-scheda-verde-v7"></script>
