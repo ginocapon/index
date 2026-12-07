@@ -65,6 +65,7 @@ function block(){
  if(!blk){const anchor=$('proprietarioCard')?.parentElement;if(!anchor)return null;blk=document.createElement('div');blk.id='rilInqBlock';
   blk.innerHTML=ROLES.map(R=>'<div class="ri-box" data-box="'+R.k+'"><h4>'+R.lab+'</h4><div class="ri-s"><input type="text" placeholder="Cerca" autocomplete="off" data-q="'+R.k+'"><div class="ri-res" data-res="'+R.k+'"></div></div><div data-list="'+R.k+'"></div></div>').join('');
   anchor.parentElement.insertBefore(blk,anchor.nextSibling);
+  ['input','change','keyup','keydown'].forEach(ev=>blk.addEventListener(ev,e=>e.stopPropagation()));
   ROLES.forEach(R=>{const inp=blk.querySelector('[data-q="'+R.k+'"]'),res=blk.querySelector('[data-res="'+R.k+'"]');let tm;
    inp.oninput=()=>{clearTimeout(tm);const q=inp.value.replace(/[,()%*\\]/g,' ').trim();if(q.length<2){res.style.display='none';return;}tm=setTimeout(async()=>{try{const r=await sb.from('clienti').select('id,nome,telefono,email').or('nome.ilike.%'+q+'%,email.ilike.%'+q+'%,telefono.ilike.%'+q+'%').limit(12);const L=r.data||[];res.innerHTML=L.length?L.map(c=>'<div data-cid="'+esc(c.id)+'">'+esc(c.nome||'?')+' <small style="color:#666">'+esc(c.telefono||c.email||'')+'</small></div>').join(''):'<div style="cursor:default">Nessun cliente trovato</div>';res.style.display='block';res.querySelectorAll('[data-cid]').forEach(d=>d.onclick=()=>add(R,d.dataset.cid,inp,res));}catch(e){}},300);};
    document.addEventListener('click',e=>{if(!blk.contains(e.target))res.style.display='none';});
