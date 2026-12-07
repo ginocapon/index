@@ -97,7 +97,7 @@ window.addEventListener('submit',async e=>{
   pass=true;try{e.target.requestSubmit(document.getElementById('btnSalva'));}finally{pass=false;}
 },true);
 // Inquilini e Amministratore: scheda Info, colonna destra accanto a Proprietario (come il vecchio: box con barra del titolo).
-(()=>{const st=document.createElement('style');st.textContent='.ril-relations #rilInqBlock{grid-column:2;grid-row:1;margin:0;grid-template-columns:1fr;gap:12px;align-content:start}.ril-relations #rilInqBlock .ri-box{padding:0 0 10px;overflow:visible}.ril-relations #rilInqBlock .ri-box>h4{background:#0a5a3a;color:#fff;margin:0 0 10px;padding:7px 10px;font:700 14px Arial;border-radius:6px 6px 0 0}.ril-relations #rilInqBlock .ri-box>*:not(h4){margin-left:10px;margin-right:10px}';document.head.append(st);})();
+(()=>{const st=document.createElement('style');st.textContent='.ril-relations #rilInqBlock{grid-column:2;grid-row:1;margin:0;grid-template-columns:1fr;gap:12px;align-content:start}.ril-relations #rilInqBlock .ri-box{padding:0 0 10px;overflow:visible}.ril-relations #rilInqBlock .ri-box>h4{color:#fff;margin:0 0 4px;padding:7px 10px;font:700 14px Arial;border-radius:6px 6px 0 0}.ril-relations #rilInqBlock .ri-box>*:not(h4){margin-left:10px;margin-right:10px}';document.head.append(st);})();
 function relTop(){const blk=document.getElementById('rilInqBlock'),rel=document.querySelector('.ril-relations');if(!blk||!rel||blk.parentElement===rel)return;rel.append(blk);}
 // Istruisci Soph.IA: nascosto (nessun dato salvato, verificato 7/12).
 function hideIstruisci(){document.querySelectorAll('label.ipa-inline').forEach(l=>{if(/Istruisci/i.test(l.textContent))l.style.display='none';});}

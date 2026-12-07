@@ -9,9 +9,10 @@ const ROLES=[
  {k:'amm',tab:'immobile_amministratori',lab:'Amministratore',one:'amministratore',col:'#1e9e4a',attr:'data-rilv-admin',pop:'data-apop',title:'Amministratore',si:false}
 ];
 const S={inq:[],amm:[]};
+const ADD='<svg width="20" height="16" viewBox="0 0 20 16"><circle cx="6" cy="4.5" r="3.5" fill="#1b5e8c"/><path d="M0 15c0-4 3-6 6-6s6 2 6 6z" fill="#1b5e8c"/><path d="M14 5v6M11 8h6" stroke="#1b5e8c" stroke-width="2"/></svg>';
 let curId='';
 const CSS='#inqPanel{display:none!important}#rilInqBlock{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0}#rilInqBlock .ri-box{border:1.5px solid #cfe0d5;border-radius:8px;padding:10px;background:#fff}#rilInqBlock h4{margin:0 0 8px;font:700 14px Arial;color:#0f5d3a}#rilInqBlock .ri-s{position:relative}#rilInqBlock .ri-s input{width:100%;padding:8px;border:1.5px solid #cfe0d5;border-radius:6px;font:13px Arial}#rilInqBlock .ri-res{display:none;position:absolute;left:0;right:0;top:100%;max-height:220px;overflow:auto;background:#fff;border:1.5px solid #cfe0d5;z-index:200}#rilInqBlock .ri-res div{padding:7px 10px;cursor:pointer;font:13px Arial;border-bottom:1px solid #eee}#rilInqBlock .ri-res div:hover{background:#e6f4ec}#rilInqBlock .ri-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #e3ece6;font:13px Arial}#rilInqBlock .ri-row a.n{font-weight:700;color:#0f5d3a;cursor:pointer;flex:1;min-width:120px;text-decoration:none}#rilInqBlock .ri-row input[type=date]{font:12px Arial;padding:2px;border:1px solid #cfe0d5;border-radius:4px}#rilInqBlock .ri-row button{border:0;background:none;cursor:pointer;font-size:16px;padding:2px 5px}#rilInqBlock .ri-row .x{color:#b3261e}#rilInqBlock .ri-row .ok{color:#0f5d3a;display:none}#rilInqBlock .ri-empty{font:12px Arial;color:#666}@media(max-width:900px){#rilInqBlock{grid-template-columns:1fr}}';
-const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
+const st=document.createElement('style');st.textContent=CSS+'#rilInqBlock .ri-s{display:flex;align-items:center;gap:8px;padding:10px 0}#rilInqBlock .ri-s label{font:14px Arial}#rilInqBlock .ri-s input{width:200px!important;flex:none}#rilInqBlock .ri-add{cursor:pointer;display:inline-flex}#rilInqBlock .ri-res{top:100%;left:48px;right:auto;width:320px}#rilInqBlock .ri-head{display:flex;gap:6px;font:14px Arial;padding:8px 0}#rilInqBlock .ri-head span{width:110px}#rilInqBlock .ri-head .c1{flex:1;width:auto}#rilInqBlock .ri-row input[type=date]{width:110px}#rilInqBlock .ri-row input[type=checkbox]{width:110px;margin:0}';document.head.appendChild(st);
 const waNum=t=>{const f=String(t||'').split(/[\/;,]| - /)[0].replace(/[^0-9+]/g,'').replace(/^\+/,'').replace(/^00/,'');return f?(/^39/.test(f)?f:(/^3\d{8,9}$/.test(f)?'39'+f:f)):''};
 const firstMail=m=>String(m||'').split(/[\/;, ]+/).filter(x=>/@/.test(x))[0]||'';
 const val=id=>{try{return $(id)?.value||''}catch(e){return ''}};
@@ -63,9 +64,10 @@ function header(w){
 function block(){
  let blk=$('rilInqBlock');
  if(!blk){const anchor=$('proprietarioCard')?.parentElement;if(!anchor)return null;blk=document.createElement('div');blk.id='rilInqBlock';
-  blk.innerHTML=ROLES.map(R=>'<div class="ri-box" data-box="'+R.k+'"><h4>'+R.lab+'</h4><div class="ri-s"><input type="text" placeholder="Cerca" autocomplete="off" data-q="'+R.k+'"><div class="ri-res" data-res="'+R.k+'"></div></div><div data-list="'+R.k+'"></div></div>').join('');
+  blk.innerHTML=ROLES.map(R=>'<div class="ri-box" data-box="'+R.k+'" data-col="'+R.col+'"><h4 style="background:'+R.col+'">'+R.lab+'</h4><div class="ri-s"><label>Cerca :</label><input type="text" autocomplete="off" data-q="'+R.k+'"><span class="ri-add" title="Aggiungi">'+ADD+'</span><div class="ri-res" data-res="'+R.k+'"></div></div><div class="ri-head"><span class="c1">Cognome e nome</span>'+(R.k==='inq'?'<span>Data inizio</span><span>Data fine</span><span>S.I.</span>':'')+'</div><div data-list="'+R.k+'"></div></div>').join('');
   anchor.parentElement.insertBefore(blk,anchor.nextSibling);
   ['input','change','keyup','keydown'].forEach(ev=>blk.addEventListener(ev,e=>e.stopPropagation()));
+  blk.querySelectorAll('.ri-add').forEach(a=>a.onclick=()=>a.parentElement.querySelector('input').focus());
   ROLES.forEach(R=>{const inp=blk.querySelector('[data-q="'+R.k+'"]'),res=blk.querySelector('[data-res="'+R.k+'"]');let tm;
    inp.oninput=()=>{clearTimeout(tm);const q=inp.value.replace(/[,()%*\\]/g,' ').trim();if(q.length<2){res.style.display='none';return;}tm=setTimeout(async()=>{try{const r=await sb.from('clienti').select('id,nome,telefono,email').or('nome.ilike.%'+q+'%,email.ilike.%'+q+'%,telefono.ilike.%'+q+'%').limit(12);const L=r.data||[];res.innerHTML=L.length?L.map(c=>'<div data-cid="'+esc(c.id)+'">'+esc(c.nome||'?')+' <small style="color:#666">'+esc(c.telefono||c.email||'')+'</small></div>').join(''):'<div style="cursor:default">Nessun cliente trovato</div>';res.style.display='block';res.querySelectorAll('[data-cid]').forEach(d=>d.onclick=()=>add(R,d.dataset.cid,inp,res));}catch(e){}},300);};
    document.addEventListener('click',e=>{if(!blk.contains(e.target))res.style.display='none';});
@@ -86,14 +88,13 @@ function renderList(){
   const box=blk.querySelector('[data-list="'+R.k+'"]');if(!box)return;
   if(!curId){box.innerHTML='<div class="ri-empty">Salva l\u2019immobile per collegare '+(R.k==='inq'?'gli inquilini':'l\u2019amministratore')+'.</div>';return;}
   const L=S[R.k];
-  box.innerHTML=L.length?L.map((x,n)=>'<div class="ri-row" data-n="'+n+'"><a class="n">'+esc(x.c.nome||'?')+'</a>inizio <input type="date" data-f="inizio" value="'+esc(x.inizio||'')+'" disabled> fine <input type="date" data-f="fine" value="'+esc(x.fine||'')+'" disabled>'+(R.si?' <label title="Scadenza intermedia">S.I. <input type="checkbox" data-f="si" '+(x.scadenza_intermedia?'checked':'')+' disabled></label>':'')+'<button class="ed" title="Modifica date">&#9998;</button><button class="ok" title="Salva">&#10003;</button><button class="x" title="Rimuovi il collegamento">&#10005;</button></div>').join(''):'<div class="ri-empty">Nessun '+R.one+' collegato.</div>';
+  box.innerHTML=L.length?L.map((x,n)=>'<div class="ri-row" data-n="'+n+'"><a class="n">'+esc(x.c.nome||'?')+'</a>'+(R.k==='inq'?'<input type="date" data-f="inizio" value="'+esc(x.inizio||'')+'"><input type="date" data-f="fine" value="'+esc(x.fine||'')+'"><input type="checkbox" data-f="si" '+(x.scadenza_intermedia?'checked':'')+'>':'')+'<button class="x" title="Rimuovi il collegamento">&#10005;</button></div>').join(''):'';
   box.querySelectorAll('.ri-row').forEach(row=>{const x=L[+row.dataset.n];
    row.querySelector('a.n').onclick=()=>{if(x.c.id&&typeof editCliente==='function')editCliente(x.c.id);};
-   const ins=[...row.querySelectorAll('input')],ok=row.querySelector('.ok');
-   row.querySelector('.ed').onclick=()=>{ins.forEach(i=>i.disabled=false);ok.style.display='inline';};
-   ok.onclick=async()=>{const ini=row.querySelector('[data-f=inizio]').value||null,fin=row.querySelector('[data-f=fine]').value||null;if(ini&&fin&&fin<ini){alert('La data fine non puo\u2019 essere prima dell\u2019inizio.');return;}
+   const sv=async()=>{const ini=row.querySelector('[data-f=inizio]').value||null,fin=row.querySelector('[data-f=fine]').value||null;if(ini&&fin&&fin<ini){alert('La data fine non puo\u2019 essere prima dell\u2019inizio.');return;}
     const upd={inizio:ini,fine:fin,aggiornato_il:new Date().toISOString()};if(R.si){upd.scadenza_intermedia=!!row.querySelector('[data-f=si]')?.checked;}if(R.k==='inq'){delete upd.aggiornato_il;upd.aggiornato_il=new Date().toISOString();}
     const r=await sb.from(R.tab).update(upd).eq('id',x.id);if(r.error){alert('Salvataggio non riuscito: '+r.error.message);return;}await refresh();};
+   row.querySelectorAll('input').forEach(i=>i.onchange=sv);
    row.querySelector('.x').onclick=async()=>{if(!confirm('Rimuovere il collegamento con '+(x.c.nome||'questo cliente')+'? Il cliente resta in anagrafica.'))return;const r=await sb.from(R.tab).delete().eq('id',x.id);if(r.error){alert('Rimozione non riuscita: '+r.error.message);return;}await refresh();};
   });
  });
