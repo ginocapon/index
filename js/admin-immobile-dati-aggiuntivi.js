@@ -5,7 +5,7 @@ const definition={tipo_proprieta:['select','Tipo di proprietà',['non_definito',
 const columns='immobile_id,versione,aggiornato_il,'+Object.keys(definition).join(',');
 let host,id=null,uid=null,epoch=0,row=null,initial={},busy=false,uncertain=false;
 const node=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x;};
-window.RighettoPropertyExtra={pending:()=>busy,dirty:()=>!!host&&!host.querySelector('[data-ipa-fields]').hidden&&dirty()};
+window.RighettoPropertyExtra={pending:()=>busy,dirty:()=>!!host&&!host.querySelector('[data-ipa-fields]').hidden&&dirty(),save:()=>save()};
 const current=()=>document.getElementById('editId')?.value||null;
 const values=()=>Object.fromEntries([...document.querySelectorAll('#ril-panel-info [data-ipa-field]')].map(e=>[e.dataset.ipaField,e.value===''?null:definition[e.dataset.ipaField][0]==='bool'?e.value==='true':e.value]));
 const dirty=()=>Object.entries(values()).some(([k,v])=>v!==initial[k]);
