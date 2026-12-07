@@ -12,8 +12,8 @@ document.head.append(st);
 function nameOf(el){const sp=el.querySelector&&el.querySelector(':scope>span,:scope>strong,:scope>b');return (sp&&sp.textContent.trim())||el.getAttribute('title')||el.textContent||'';}
 function mark(root){
  (root.matches&&root.matches(SEL)?[root]:[]).concat([...(root.querySelectorAll?root.querySelectorAll(SEL):[])]).forEach(el=>{
-  const t=el.dataset.fileName||nameOf(el);
-  el.classList.toggle('rig-img-card',IMG.test(t));
+  const t=el.dataset.fileName||nameOf(el);const ln=el.querySelector&&el.querySelector('a');
+  el.classList.toggle('rig-img-card',IMG.test(t)||!!(ln&&IMG.test(ln.textContent.trim())));
  });
 }
 let queued=false;
