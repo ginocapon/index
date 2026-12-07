@@ -4,25 +4,33 @@ if(window.__rilInq)return;window.__rilInq=true;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=d=>d?String(d).split('-').reverse().join('/'):'';
+const PROP={k:'prop',tab:'immobile_proprietari',lab:'Proprietari',one:'proprietario',col:'#1b5e8c',si:false};
 const ROLES=[
  {k:'inq',tab:'immobile_inquilini',lab:'Inquilini',one:'inquilino',col:'#c0392b',attr:'data-rilv-tenant',pop:'data-tpop',title:'Inquilini',si:true},
  {k:'amm',tab:'immobile_amministratori',lab:'Amministratore',one:'amministratore',col:'#1e9e4a',attr:'data-rilv-admin',pop:'data-apop',title:'Amministratore',si:false}
 ];
-const S={inq:[],amm:[]};
+const S={inq:[],amm:[],prop:[]};
 const ADD='<svg width="20" height="16" viewBox="0 0 20 16"><circle cx="6" cy="4.5" r="3.5" fill="#1b5e8c"/><path d="M0 15c0-4 3-6 6-6s6 2 6 6z" fill="#1b5e8c"/><path d="M14 5v6M11 8h6" stroke="#1b5e8c" stroke-width="2"/></svg>';
 let curId='';
 const CSS='#inqPanel{display:none!important}#rilInqBlock{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0}#rilInqBlock .ri-box{border:1.5px solid #cfe0d5;border-radius:8px;padding:10px;background:#fff}#rilInqBlock h4{margin:0 0 8px;font:700 14px Arial;color:#0f5d3a}#rilInqBlock .ri-s{position:relative}#rilInqBlock .ri-s input{width:100%;padding:8px;border:1.5px solid #cfe0d5;border-radius:6px;font:13px Arial}#rilInqBlock .ri-res{display:none;position:absolute;left:0;right:0;top:100%;max-height:220px;overflow:auto;background:#fff;border:1.5px solid #cfe0d5;z-index:200}#rilInqBlock .ri-res div{padding:7px 10px;cursor:pointer;font:13px Arial;border-bottom:1px solid #eee}#rilInqBlock .ri-res div:hover{background:#e6f4ec}#rilInqBlock .ri-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #e3ece6;font:13px Arial}#rilInqBlock .ri-row a.n{font-weight:700;color:#0f5d3a;cursor:pointer;flex:1;min-width:120px;text-decoration:none}#rilInqBlock .ri-row input[type=date]{font:12px Arial;padding:2px;border:1px solid #cfe0d5;border-radius:4px}#rilInqBlock .ri-row button{border:0;background:none;cursor:pointer;font-size:16px;padding:2px 5px}#rilInqBlock .ri-row .x{color:#b3261e}#rilInqBlock .ri-row .ok{color:#0f5d3a;display:none}#rilInqBlock .ri-empty{font:12px Arial;color:#666}@media(max-width:900px){#rilInqBlock{grid-template-columns:1fr}}';
-const st=document.createElement('style');st.textContent=CSS+'#rilInqBlock .ri-s{display:flex;align-items:center;gap:8px;padding:10px 0}#rilInqBlock .ri-s label{font:14px Arial}#rilInqBlock .ri-s input{width:200px!important;flex:none}#rilInqBlock .ri-add{cursor:pointer;display:inline-flex}#rilInqBlock .ri-res{top:100%;left:48px;right:auto;width:320px}#rilInqBlock .ri-head{display:flex;gap:6px;font:14px Arial;padding:8px 0}#rilInqBlock .ri-head span{width:110px}#rilInqBlock .ri-head .c1{flex:1;width:auto}#rilInqBlock .ri-row input[type=date]{width:110px}#rilInqBlock .ri-row input[type=checkbox]{width:110px;margin:0}';document.head.appendChild(st);
+const st=document.createElement('style');st.textContent=CSS+'#rilPropBox{margin:0 0 12px}#rilPropBox .ri-box{border:1.5px solid #cfe0d5;border-radius:8px;padding:0 0 10px;background:#fff}#rilPropBox h4,#rilInqBlock h4{color:#fff!important;margin:0 0 4px!important;padding:7px 10px;font:700 14px Arial;border-radius:6px 6px 0 0}#rilPropBox .ri-box>*:not(h4){margin-left:10px;margin-right:10px}#rilPropBox .ri-s{position:relative}.ril-owner>.section-divider,.ril-owner .form-group.form-full:has(#f_proprietario_search){display:none!important}#rilPropBox .ri-row,#rilInqBlock .ri-row{flex-wrap:nowrap}#rilPropBox .ri-row a.n,#rilInqBlock .ri-row a.n{font-weight:400;color:#111;text-decoration:underline}#rilPropBox .ri-row button.x,#rilInqBlock .ri-row button.x{color:#c0392b;font-weight:700}#rilInqBlock .ri-s,#rilPropBox .ri-s{display:flex;align-items:center;gap:8px;padding:10px 0}#rilInqBlock .ri-s label,#rilPropBox .ri-s label{font:14px Arial}#rilInqBlock .ri-s input,#rilPropBox .ri-s input{width:200px!important;flex:none}#rilInqBlock .ri-add,#rilPropBox .ri-add{cursor:pointer;display:inline-flex}#rilPropBox .ri-res,#rilInqBlock .ri-res{top:100%;left:48px;right:auto;width:320px}#rilPropBox .ri-head,#rilInqBlock .ri-head{display:flex;gap:6px;font:14px Arial;padding:8px 0}#rilInqBlock .ri-head span{width:110px}#rilInqBlock .ri-head .c1{flex:1;width:auto}#rilInqBlock .ri-row input[type=date]{width:110px}#rilInqBlock .ri-row input[type=checkbox]{width:110px;margin:0}';document.head.appendChild(st);
 const waNum=t=>{const f=String(t||'').split(/[\/;,]| - /)[0].replace(/[^0-9+]/g,'').replace(/^\+/,'').replace(/^00/,'');return f?(/^39/.test(f)?f:(/^3\d{8,9}$/.test(f)?'39'+f:f)):''};
 const firstMail=m=>String(m||'').split(/[\/;, ]+/).filter(x=>/@/.test(x))[0]||'';
 const val=id=>{try{return $(id)?.value||''}catch(e){return ''}};
 async function load(){
  const iid=val('editId');curId=iid;
- if(!iid||typeof sb==='undefined'){S.inq=[];S.amm=[];return;}
+ if(!iid||typeof sb==='undefined'){S.inq=[];S.amm=[];S.prop=[];return;}
  for(const R of ROLES){
   try{const r=await sb.from(R.tab).select('*,clienti(id,nome,telefono,email,note,indirizzo_cliente)').eq('immobile_id',iid).order('inizio',{ascending:true,nullsFirst:false});
    if(val('editId')!==iid)return;S[R.k]=(r.data||[]).map(x=>({...x,c:x.clienti||{}}));}catch(e){S[R.k]=[];}
  }
+ try{const r=await sb.from('immobile_proprietari').select('cliente_id,ordine,clienti(id,nome,ragione_sociale,telefono,email)').eq('immobile_id',iid).order('ordine');
+  if(val('editId')!==iid)return;let L=(r.data||[]).map(x=>({cliente_id:x.cliente_id,c:x.clienti||{}}));
+  const mid=val('f_proprietario_id');
+  if(mid&&!L.some(x=>String(x.cliente_id)===String(mid))){const m=await sb.from('clienti').select('id,nome,ragione_sociale,telefono,email').eq('id',mid).maybeSingle();if(m.data)L.unshift({cliente_id:mid,c:m.data,main:true});}
+  else if(!mid&&val('f_proprietario_nome')){L.unshift({cliente_id:null,c:{nome:val('f_proprietario_nome')},main:true});}
+  L.forEach(x=>{if(String(x.cliente_id)===String(mid))x.main=true;});
+  S.prop=L;}catch(e){S.prop=[];}
 }
 async function act(k,o){
  if(k==='cal'){try{if(typeof showSection==='function')showSection('agenda');for(let i=0;i<20&&!(window.RighettoAgenda&&RighettoAgenda.newEvent);i++)await new Promise(r=>setTimeout(r,250));await new Promise(r=>setTimeout(r,500));await RighettoAgenda.newEvent({client_id:o.id,client:o.nome,phone:o.telefono,property_id:val('editId')||undefined,property:val('f_codice')||'',type:'gi-1'});}catch(err){alert('Agenda non pronta: riprova da Agenda.');}}
@@ -61,33 +69,48 @@ function header(w){
  /* i bottoni esistenti (casa, proprietari) chiudono anche i popup nuovi */
  ico.querySelectorAll('[data-rilv-house],[data-rilv-owner]').forEach(b=>{if(b.dataset.riX)return;b.dataset.riX='1';const f=()=>ROLES.forEach(R=>ico.querySelector('['+R.pop+']')?.classList.remove('on'));b.addEventListener('mouseenter',f);b.addEventListener('click',f);});
 }
+function boxHtml(R){return '<div class="ri-box" data-box="'+R.k+'" data-col="'+R.col+'"><h4 style="background:'+R.col+'">'+R.lab+'</h4><div class="ri-s"><label>Cerca :</label><input type="text" autocomplete="off" data-q="'+R.k+'"><span class="ri-add" title="Aggiungi">'+ADD+'</span><div class="ri-res" data-res="'+R.k+'"></div></div><div class="ri-head"><span class="c1">Cognome e nome</span>'+(R.k==='inq'?'<span>Data inizio</span><span>Data fine</span><span>S.I.</span>':'')+'</div><div data-list="'+R.k+'"></div></div>';}
 function block(){
  let blk=$('rilInqBlock');
  if(!blk){const anchor=$('proprietarioCard')?.parentElement;if(!anchor)return null;blk=document.createElement('div');blk.id='rilInqBlock';
-  blk.innerHTML=ROLES.map(R=>'<div class="ri-box" data-box="'+R.k+'" data-col="'+R.col+'"><h4 style="background:'+R.col+'">'+R.lab+'</h4><div class="ri-s"><label>Cerca :</label><input type="text" autocomplete="off" data-q="'+R.k+'"><span class="ri-add" title="Aggiungi">'+ADD+'</span><div class="ri-res" data-res="'+R.k+'"></div></div><div class="ri-head"><span class="c1">Cognome e nome</span>'+(R.k==='inq'?'<span>Data inizio</span><span>Data fine</span><span>S.I.</span>':'')+'</div><div data-list="'+R.k+'"></div></div>').join('');
+  blk.innerHTML=ROLES.map(boxHtml).join('');
   anchor.parentElement.insertBefore(blk,anchor.nextSibling);
-  ['input','change','keyup','keydown'].forEach(ev=>blk.addEventListener(ev,e=>e.stopPropagation()));
-  blk.querySelectorAll('.ri-add').forEach(a=>a.onclick=()=>a.parentElement.querySelector('input').focus());
-  ROLES.forEach(R=>{const inp=blk.querySelector('[data-q="'+R.k+'"]'),res=blk.querySelector('[data-res="'+R.k+'"]');let tm;
+  const sec=anchor.closest('.ril-owner')||anchor.parentElement;let pb=$('rilPropBox');
+  if(!pb){pb=document.createElement('div');pb.id='rilPropBox';pb.className='ri-wrap';pb.innerHTML=boxHtml(PROP);sec.insertBefore(pb,sec.firstChild);}
+  ['input','change','keyup','keydown'].forEach(ev=>{blk.addEventListener(ev,e=>e.stopPropagation());$('rilPropBox').addEventListener(ev,e=>e.stopPropagation());});
+  document.querySelectorAll('#rilInqBlock .ri-add,#rilPropBox .ri-add').forEach(a=>a.onclick=()=>a.parentElement.querySelector('input').focus());
+  ROLES.concat([PROP]).forEach(R=>{const root=R.k==='prop'?$('rilPropBox'):blk;const inp=root.querySelector('[data-q="'+R.k+'"]'),res=root.querySelector('[data-res="'+R.k+'"]');let tm;
    inp.oninput=()=>{clearTimeout(tm);const q=inp.value.replace(/[,()%*\\]/g,' ').trim();if(q.length<2){res.style.display='none';return;}tm=setTimeout(async()=>{try{const r=await sb.from('clienti').select('id,nome,telefono,email').or('nome.ilike.%'+q+'%,email.ilike.%'+q+'%,telefono.ilike.%'+q+'%').limit(12);const L=r.data||[];res.innerHTML=L.length?L.map(c=>'<div data-cid="'+esc(c.id)+'">'+esc(c.nome||'?')+' <small style="color:#666">'+esc(c.telefono||c.email||'')+'</small></div>').join(''):'<div style="cursor:default">Nessun cliente trovato</div>';res.style.display='block';res.querySelectorAll('[data-cid]').forEach(d=>d.onclick=()=>add(R,d.dataset.cid,inp,res));}catch(e){}},300);};
-   document.addEventListener('click',e=>{if(!blk.contains(e.target))res.style.display='none';});
+   document.addEventListener('click',e=>{if(!root.contains(e.target))res.style.display='none';});
   });
  }
  return blk;
 }
 async function add(R,cid,inp,res){
  const iid=val('editId');if(!iid){alert("Salva prima l'immobile.");return;}
- if(S[R.k].some(x=>x.cliente_id===cid)){res.style.display='none';inp.value='';return;}
- const r=await sb.from(R.tab).insert({immobile_id:iid,cliente_id:cid});
+ if(S[R.k].some(x=>String(x.cliente_id)===String(cid))){res.style.display='none';inp.value='';return;}
+ let ins={immobile_id:iid,cliente_id:cid};
+ if(R.k==='prop'){ins.ordine=S.prop.length;}
+ const r=await sb.from(R.tab).insert(ins);
  if(r.error){alert('Collegamento non riuscito: '+r.error.message);return;}
+ if(R.k==='prop'&&!val('f_proprietario_id')){const c=await sb.from('clienti').select('id,nome,ragione_sociale,telefono,email').eq('id',cid).maybeSingle();if(c.data){const set=(i,v)=>{const e=$(i);if(e)e.value=v||'';};set('f_proprietario_id',c.data.id);set('f_proprietario_nome',c.data.nome||c.data.ragione_sociale);set('f_proprietario_tel',c.data.telefono);set('f_proprietario_email',c.data.email);await sb.from('immobili').update({proprietario_id:c.data.id,proprietario_nome:c.data.nome||c.data.ragione_sociale||null,proprietario_tel:c.data.telefono||null,proprietario_email:c.data.email||null}).eq('id',iid);}}
  inp.value='';res.style.display='none';await refresh();
+}
+async function removeProp(x){
+ const iid=val('editId');
+ if(x.cliente_id){const r=await sb.from('immobile_proprietari').delete().eq('immobile_id',iid).eq('cliente_id',x.cliente_id);if(r.error){alert('Rimozione non riuscita: '+r.error.message);return false;}}
+ if(x.main){['f_proprietario_id','f_proprietario_nome','f_proprietario_tel','f_proprietario_email','f_proprietario_search'].forEach(i=>{const e=$(i);if(e)e.value='';});
+  const r=await sb.from('immobili').update({proprietario_id:null,proprietario_nome:null,proprietario_tel:null,proprietario_email:null}).eq('id',iid);if(r.error){alert('Rimozione non riuscita: '+r.error.message);return false;}}
+ return true;
 }
 function renderList(){
  const blk=$('rilInqBlock');if(!blk)return;
- ROLES.forEach(R=>{
-  const box=blk.querySelector('[data-list="'+R.k+'"]');if(!box)return;
+ ROLES.concat([PROP]).forEach(R=>{
+  const box=document.querySelector('[data-list="'+R.k+'"]');if(!box)return;
   if(!curId){box.innerHTML='<div class="ri-empty">Salva l\u2019immobile per collegare '+(R.k==='inq'?'gli inquilini':'l\u2019amministratore')+'.</div>';return;}
   const L=S[R.k];
+  if(R.k==='prop'){box.innerHTML=L.map((x,n)=>'<div class="ri-row" data-n="'+n+'"><a class="n">'+esc(x.c.nome||x.c.ragione_sociale||'?')+'</a><button class="x" title="Togli">&#10005;</button></div>').join('');
+   box.querySelectorAll('.ri-row').forEach(row=>{const x=L[+row.dataset.n];row.querySelector('a.n').onclick=()=>{if(x.cliente_id&&typeof editCliente==='function')editCliente(x.cliente_id);};row.querySelector('.x').onclick=async()=>{if(await removeProp(x))await refresh();};});return;}
   box.innerHTML=L.length?L.map((x,n)=>'<div class="ri-row" data-n="'+n+'"><a class="n">'+esc(x.c.nome||'?')+'</a>'+(R.k==='inq'?'<input type="date" data-f="inizio" value="'+esc(x.inizio||'')+'"><input type="date" data-f="fine" value="'+esc(x.fine||'')+'"><input type="checkbox" data-f="si" '+(x.scadenza_intermedia?'checked':'')+'>':'')+'<button class="x" title="Rimuovi il collegamento">&#10005;</button></div>').join(''):'';
   box.querySelectorAll('.ri-row').forEach(row=>{const x=L[+row.dataset.n];
    row.querySelector('a.n').onclick=()=>{if(x.c.id&&typeof editCliente==='function')editCliente(x.c.id);};
@@ -95,7 +118,7 @@ function renderList(){
     const upd={inizio:ini,fine:fin,aggiornato_il:new Date().toISOString()};if(R.si){upd.scadenza_intermedia=!!row.querySelector('[data-f=si]')?.checked;}if(R.k==='inq'){delete upd.aggiornato_il;upd.aggiornato_il=new Date().toISOString();}
     const r=await sb.from(R.tab).update(upd).eq('id',x.id);if(r.error){alert('Salvataggio non riuscito: '+r.error.message);return;}await refresh();};
    row.querySelectorAll('input').forEach(i=>i.onchange=sv);
-   row.querySelector('.x').onclick=async()=>{if(!confirm('Rimuovere il collegamento con '+(x.c.nome||'questo cliente')+'? Il cliente resta in anagrafica.'))return;const r=await sb.from(R.tab).delete().eq('id',x.id);if(r.error){alert('Rimozione non riuscita: '+r.error.message);return;}await refresh();};
+   row.querySelector('.x').onclick=async()=>{const r=await sb.from(R.tab).delete().eq('id',x.id);if(r.error){alert('Rimozione non riuscita: '+r.error.message);return;}await refresh();};
   });
  });
 }
