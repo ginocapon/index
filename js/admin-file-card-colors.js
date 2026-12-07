@@ -9,7 +9,7 @@ st.textContent='html body .rig-img-card,html body #sec-nuovo .ril-file-summary .
 +'html body .rig-img-card:hover,html body #sec-nuovo .ril-summary-file.rig-img-card:hover,html body .rcs .rcs-d [data-doc-summary] .rcs-attachment-cards>button.rig-img-card:hover{background:#5bea7c!important}'
 +'html body .rcs-saved-document.rig-img-card button{background:#e6ffe9!important;border:1px solid #118a2e!important;color:#052e10!important}';
 document.head.append(st);
-function nameOf(el){return el.textContent||'';}
+function nameOf(el){const sp=el.querySelector&&el.querySelector(':scope>span,:scope>strong,:scope>b');return (sp&&sp.textContent.trim())||el.getAttribute('title')||el.textContent||'';}
 function mark(root){
  (root.matches&&root.matches(SEL)?[root]:[]).concat([...(root.querySelectorAll?root.querySelectorAll(SEL):[])]).forEach(el=>{
   const t=el.dataset.fileName||nameOf(el);
