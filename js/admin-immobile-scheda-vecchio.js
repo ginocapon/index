@@ -96,6 +96,10 @@ window.addEventListener('submit',async e=>{
   if(X.dirty()||X.pending()){window.toast?.('Campi aggiuntivi non salvati: controlla e riprova. Scheda principale non salvata.','error');return;}
   pass=true;try{e.target.requestSubmit(document.getElementById('btnSalva'));}finally{pass=false;}
 },true);
-function tick(){try{icons();buildApe();esp();agente();for(const f of syncs)f();}catch(e){console.warn('scheda-vecchio',e);}}
+// Inquilini e Amministratore: in alto a destra della scheda (zona strumenti), come nel vecchio.
+function relTop(){const blk=document.getElementById('rilInqBlock'),tools=document.querySelector('.rilv-tools');if(!blk||!tools)return;const facts=tools.querySelector('.rilv-facts');if(blk.parentElement===tools)return;blk.classList.add('rsv-inq-top');blk.style.margin='14px 0 0';if(facts)facts.after(blk);else tools.append(blk);}
+// Istruisci Soph.IA: nascosto (nessun dato salvato, verificato 7/12).
+function hideIstruisci(){document.querySelectorAll('label.ipa-inline').forEach(l=>{if(/Istruisci/i.test(l.textContent))l.style.display='none';});}
+function tick(){try{relTop();hideIstruisci();icons();buildApe();esp();agente();for(const f of syncs)f();}catch(e){console.warn('scheda-vecchio',e);}}
 setInterval(tick,500);tick();
 })();
