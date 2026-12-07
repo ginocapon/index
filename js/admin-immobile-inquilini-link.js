@@ -124,9 +124,10 @@ function renderList(){
 }
 async function refresh(){await load();renderList();const w=document.querySelector('#sec-nuovo .rilv');if(w)header(w);}
 let busy=false,lastKey='';
+function placeProp(){const pb=$('rilPropBox'),o=document.querySelector('.ril-owner');if(pb&&o&&pb.parentElement!==o)o.insertBefore(pb,o.firstChild);}
 async function sync(){
  if(busy)return;const iid=val('editId');const w=document.querySelector('#sec-nuovo .rilv');
- const blkOk=!!block();
+ const blkOk=!!block();placeProp();
  const key=iid+'|'+(w?1:0)+'|'+(w&&w.querySelector('[data-rilv-tenant]')?1:0);
  if(key===lastKey)return;
  busy=true;try{
