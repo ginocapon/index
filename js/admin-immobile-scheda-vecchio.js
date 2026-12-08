@@ -25,7 +25,12 @@ st.textContent=[
 '.rsv-esp label{display:inline-flex;gap:6px;align-items:center;font-weight:400;margin:0}',
 '.rsv-esp input{width:auto;min-height:0;margin:0}',
 '.rsv-agent{display:inline-flex;align-items:center;gap:8px;font:600 13px Arial;color:#234334}',
-'.rsv-agent select{min-height:36px}'
+'.rsv-agent select{min-height:36px}',
+'@media(max-width:700px){html body .ril-save-bar{flex-direction:row!important;flex-wrap:wrap!important;gap:6px!important;padding:6px!important;bottom:6px!important;width:calc(100vw - 16px)!important}',
+'html body .ril-save-bar .btn,html body .ril-save-bar button{width:auto!important;flex:1 1 40%!important;min-height:40px!important;margin:0!important}',
+'html body .ril-save-bar .rsv-agent{flex:1 1 100%!important;order:-1;justify-content:space-between;font-size:12px}',
+'html body .rilv-pop{left:0!important;transform:none!important;width:100%!important;max-width:100%!important;box-sizing:border-box}',
+'#immobileForm{padding-bottom:130px}}'
 ].join('');
 document.head.append(st);
 if(!document.getElementById('rsv-fa')){const l=document.createElement('link');l.id='rsv-fa';l.rel='stylesheet';l.href='https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css';document.head.append(l);}
