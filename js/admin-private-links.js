@@ -7,6 +7,6 @@ let pending=false;const mo=new MutationObserver(ms=>{if(pending)return;pending=t
 function start(){mo.observe(document.body,{childList:true,subtree:true,characterData:false});linkify(document.body);}
 if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
 async function openPriv(path){try{const r=await sb.storage.from('documenti').createSignedUrl(path,300);if(r.error||!r.data?.signedUrl)throw r.error||Error('link non disponibile');window.open(r.data.signedUrl,'_blank','noopener');}catch(e){alert('Impossibile aprire il file: '+(e.message||e));}}
-document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a');if(!a)return;let path=a.dataset.privPath||null;if(!path){const m=(a.getAttribute('href')||'').match(/\/storage\/v1\/object\/authenticated\/documenti\/(email-allegati\/[^?#]+)/);if(m)path=decodeURIComponent(m[1]);}
- if(!path||!/^email-allegati\/[^.][^]*$/.test(path)||path.includes('..'))return;e.preventDefault();e.stopPropagation();openPriv(path);},true);
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a');if(!a)return;let path=a.dataset.privPath||null;if(!path){const m=(a.getAttribute('href')||'').match(/\/storage\/v1\/object\/(?:authenticated|public)\/documenti\/([^?#]+)/);if(m)path=decodeURIComponent(m[1]);}
+ if(!path||!/^[^.\/][^]*$/.test(path)||path.includes('..'))return;e.preventDefault();e.stopPropagation();openPriv(path);},true);
 })();
