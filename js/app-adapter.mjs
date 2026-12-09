@@ -20,7 +20,7 @@ export function installAppHistory(win=window,{scope='local-fixture'}={}){
   return {y:win.scrollY||0,tab:d.querySelector('[data-ril-tab][aria-selected=true]')?.dataset.rilTab||null,scrolls};};
  const restore=ui=>{if(!ui)return;let n=0;const t=setInterval(()=>{n++;try{if(ui.tab){const b=d.querySelector('[data-ril-tab="'+ui.tab+'"]');if(b&&b.getAttribute('aria-selected')!=='true')b.click();}
    for(const [k,i,top] of ui.scrolls){const el=d.querySelectorAll(k)[i];if(el&&el.scrollHeight>el.clientHeight)el.scrollTop=top;}if(ui.y)win.scrollTo(0,ui.y);}catch{}if(n>=25)clearInterval(t);},400);};
- async function back(fallback){let top=stack.pop();const cur=router.current;while(top&&key(top.route)===key(cur))top=stack.pop();
+ async function back(fallback){let top=stack.pop();const cur=router.current;while(top&&(key(top.route)===key(cur)||(top.route.id&&top.route.id===cur.id&&/^agenda-/.test(top.route.view||'')&&/^agenda-/.test(cur.view||'')&&stack.length)))top=stack.pop();
   if(!top)return api.open(fallback);noPush=true;let ok;try{ok=await api.open(top.route);}finally{noPush=false;}
   if(ok===false){stack.push(top);return ok;}restore(top.ui);return ok;}
  async function render(r){
