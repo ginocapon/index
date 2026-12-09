@@ -127,7 +127,7 @@ function renderList(){
  });
 }
 async function refresh(){await load();renderList();const w=document.querySelector('#sec-nuovo .rilv');if(w)header(w);}
-let busy=false,lastKey='';
+let busy=false,lastKey='',retries=0;
 function placeProp(){const pb=$('rilPropBox'),o=document.querySelector('.ril-owner');if(pb&&o&&pb.parentElement!==o)o.insertBefore(pb,o.firstChild);}
 async function sync(){
  if(busy)return;const iid=val('editId');const w=document.querySelector('#sec-nuovo .rilv');
@@ -138,7 +138,7 @@ async function sync(){
   if(iid!==curId||!lastKey.startsWith(iid+'|')){await load();}
   lastKey=iid+'|'+(w?1:0)+'|'+(w&&w.querySelector('[data-rilv-tenant]')?1:0);
   renderList();if(w){header(w);lastKey=iid+'|1|1';}
- }catch(e){}finally{busy=false;}
+ }catch(e){}finally{busy=false;setTimeout(()=>{if(busy||retries>=5)return;const w2=document.querySelector('#sec-nuovo .rilv');if(val('editId')&&w2&&(!w2.querySelector('[data-rilv-tenant]')||curId!==val('editId'))){retries++;lastKey='';sync();}else retries=0;},600);}
 }
 let q=false;
 new MutationObserver(()=>{if(q)return;q=true;setTimeout(()=>{q=false;sync();},300);}).observe(document.body,{childList:true,subtree:true});
