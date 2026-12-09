@@ -34,7 +34,7 @@ async function fetchOne(ref){const dl=await sb.storage.from('documenti').downloa
 async function sendFrom(o){const r=await pick({...o,methods:true});if(!r)return;if(r.action==='email')return window.RighettoEmailComposer.open({clientIds:o.clientIds||[],propertyIds:o.propertyIds||[],existing:r.ref});return window.RighettoWaFile.open({clientId:(o.clientIds||[])[0]||null,propertyIds:o.propertyIds||[],existing:r.ref});}
 window.RighettoExistingDocs={pick,fetchOne,sendFrom};
 /* pulsante "Invia file esistente" dentro gli Allegati di immobile e scheda cliente */
-const BTN='font-size:15px;font-weight:bold;padding:0 16px;height:32px;box-sizing:border-box;margin:6px 8px;cursor:pointer;background:#0bbf3a !important;color:#fff !important;border:0 !important;border-radius:3px';
+const BTN='font-size:15px !important;font-weight:bold;padding:0 16px !important;height:32px;box-sizing:border-box;margin:6px 8px;cursor:pointer;background:#0bbf3a !important;color:#fff !important;border:0 !important;border-radius:3px';
 function mk(fn){const b=document.createElement('button');b.type='button';b.className='red-send';b.style.cssText=BTN;b.textContent='Invia file esistente (email / WhatsApp)';b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();fn();};return b;}
 function scan(){
  const ip=document.getElementById('ril-panel-allegati');const eid=document.getElementById('editId');
