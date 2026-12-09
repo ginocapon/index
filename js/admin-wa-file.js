@@ -15,7 +15,7 @@ async function open({clientId,propertyIds=[]}){
  +'<label style="display:block;margin-top:10px">Numero<input data-n style="width:100%;box-sizing:border-box;padding:8px" value="'+esc(phones[0]||'')+'"></label>'
  +(props.length?'<p style="margin:8px 0;font-size:13px">Immobili collegati: <b>'+props.map(p=>esc(p.codice||'')).join(', ')+'</b></p>':'')
  +'<label style="display:block;margin-top:8px">Messaggio<textarea data-t rows="7" style="width:100%;box-sizing:border-box;padding:8px;font:14px Arial"></textarea></label>'
- +'<div data-dz style="margin-top:10px;border:2px dashed #7aa;padding:14px;text-align:center;cursor:pointer;background:#f4faf7">Trascina qui un file (max 10 MB) oppure clicca per sceglierlo<input type="file" data-f hidden></div><p data-fn style="margin:6px 0;font-size:13px"></p>'
+ +'<div data-dz style="margin-top:10px;border:2px dashed #7aa;padding:40px 14px;text-align:center;cursor:pointer;background:#f4faf7">Trascina qui un file (max 10 MB) oppure clicca per sceglierlo<input type="file" data-f hidden></div><p data-fn style="margin:6px 0;font-size:13px"></p>'
  +'<p style="font-size:12px;color:#555;margin:6px 0">Il file viene salvato in privato negli allegati del cliente e degli immobili e collegato in agenda e cronistoria. WhatsApp si apre con il testo: il file lo trascini tu nella chat. Nulla parte da qui.</p>'
  +'<button data-go style="width:100%;padding:11px;background:#0b8a2f;color:#fff;border:0;font-size:15px;cursor:pointer">Registra e apri WhatsApp</button><p data-st style="font-size:13px;color:#a50;margin:8px 0 0"></p></div>';
  document.body.append(ov);const $=q=>ov.querySelector(q);let file=null,busy=false,done=false;
