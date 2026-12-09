@@ -45,7 +45,8 @@ async function visura(){var s=gm.sel;if(!s)return;var V=window.RighettoVisure;
  m.innerHTML='<b>Richiesta ricevuta</b>: '+esc(rif)+'. Tutti gli intestatari. Quando Idealista manda l\'SMS ti compare la finestrella per il codice, poi in alto a destra l\'avviso "visura pronta".';
  try{gm.map.closePopup();}catch(e){}}
 async function load(){var r=await window.sb.from('immobili').select('id,codice,titolo,tipo_operazione,categoria,tipologia,comune,indirizzo,prezzo,camere,bagni_totali,stato_manutenzione,lat,lng,attivo,venduto,affittato').eq('attivo',true);if(r.error)throw r.error;gm.rows=(r.data||[]).filter(function(x){return !x.venduto&&!x.affittato;});}
-async function init(){var host=$('gmMap');if(!host||gm.map)return drawPins();
+var initP=null;function init(){var host=$('gmMap');if(!host||gm.map)return Promise.resolve(drawPins());return initP||(initP=_init());}
+async function _init(){var host=$('gmMap');if(!host||gm.map)return drawPins();
  try{gm.L=await loadLeaflet();var L=gm.L;await load();
   var map=gm.map=L.map(host).setView([45.4064,11.8768],(window.__z||12));
   gm.layers.mappa=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
