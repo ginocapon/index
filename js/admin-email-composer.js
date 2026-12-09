@@ -21,7 +21,7 @@ const CSS=`.rec-ov{position:fixed;inset:0;z-index:18500;background:#0b2e22d0;ove
 .rec-badge{display:inline-block;min-width:20px;text-align:center;border-radius:10px;color:#fff;padding:2px 6px;font-size:12px}.rec-res{border:1px solid #7fae9a;background:#fff;max-height:140px;overflow:auto}.rec-res div{padding:5px 8px;cursor:pointer}.rec-res div:hover{background:#e3f1ea}
 .rec-note{font-size:12px;color:#8a3b00}.rec-x{margin-left:auto;background:none;border:0;font-size:24px;cursor:pointer;color:#0b5d46}`;
 async function logHistory(clients,from,subject){const u=await sb.auth.getUser();for(const c of clients){const r=await sb.from('cliente_cronistoria').insert([{cliente_id:c.id,tipo:'nota',testo:'Email inviata da '+from+': '+subject,autore:u.data?.user?.email||null}]);if(r.error)throw r.error;}}
-async function open({clientIds=[],propertyIds=[],isCurrent=()=>true,modelId=null,subject='',testRecipient=false}={}){
+async function open({clientIds=[],propertyIds=[],isCurrent=()=>true,modelId=null,subject='',testRecipient=false,existing=null}={}){
  document.querySelector('.rec-ov')?.remove();
  const mods=await loadModels();
  const u=await sb.auth.getUser();const uid=u.data?.user?.id;
@@ -58,6 +58,7 @@ async function open({clientIds=[],propertyIds=[],isCurrent=()=>true,modelId=null
  function addFiles(list,ref){const f=[...list][0];if(!f)return;existingRef=ref||null;stored=null;const n=$('[data-note]');if(f.size>MAXB){n.textContent='File troppo grande: massimo 10 MB.';return;}files.length=0;files.push(f);$('[data-att]').textContent=1;$('[data-att]').title=f.name;let fn=$('[data-fn]');if(!fn){fn=document.createElement('span');fn.dataset.fn='';fn.style.cssText='font-size:12px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';$('[data-att]').after(fn);}fn.textContent=f.name+' ('+Math.ceil(f.size/1024)+' KB)';draw();if([...list].length>1)n.textContent='Un solo file per mail: preso '+f.name+'. Per gli altri file invia una mail per file.';}
  $('[data-dz]').onclick=e=>{if(e.target.closest('[data-ex]'))return;$('[data-file]').click();};
  $('[data-ex]').onclick=async e=>{e.stopPropagation();if(!window.RighettoExistingDocs){$('[data-note]').textContent='Modulo allegati non caricato.';return;}const r=await RighettoExistingDocs.pick({clientIds:(typeof clients!=='undefined'?clients:[]).map(c=>c.id),propertyIds:[...sel.keys()]});if(r)addFiles([r.file],r.ref);};
+ if(existing&&window.RighettoExistingDocs)RighettoExistingDocs.fetchOne(existing).then(r=>addFiles([r.file],r.ref)).catch(e=>{$('[data-note]').textContent='File non leggibile: '+(e.message||e);});
  $('[data-file]').onchange=e=>{addFiles(e.target.files);e.target.value='';};
  const dz=$('.rec-main');dz.addEventListener('dragover',e=>{e.preventDefault();dz.style.outline='3px dashed #0b8a2f';});dz.addEventListener('dragleave',()=>{dz.style.outline='';});dz.addEventListener('drop',e=>{e.preventDefault();dz.style.outline='';if(e.dataTransfer?.files?.length)addFiles(e.dataTransfer.files);});
  const b64=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>ko(r.error);r.readAsDataURL(f);});

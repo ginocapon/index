@@ -3,7 +3,7 @@
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MAXB=10*1024*1024;
 const pathOf=u=>{const m=String(u||'').match(/\/storage\/v1\/object\/(?:public|authenticated|sign)\/documenti\/([^?#]+)/);return m?decodeURIComponent(m[1]):null;};
-async function pick({clientIds=[],propertyIds=[]}={}){
+async function pick({clientIds=[],propertyIds=[],methods=false}={}){
  if(typeof sb==='undefined')return null;document.querySelector('.red-ov')?.remove();
  const groups=[];
  if(propertyIds.length){const r=await sb.from('immobili').select('id,codice,documenti').in('id',propertyIds);for(const p of r.data||[])groups.push({t:'Immobile '+(p.codice||''),docs:Array.isArray(p.documenti)?p.documenti:[]});}
@@ -18,16 +18,30 @@ async function pick({clientIds=[],propertyIds=[]}={}){
    for(const d of docs){const p=pathOf(d.url);const ok=!!p&&!(d.dimensione>MAXB);const i=items.length;items.push({d,p});any=any||ok;
     h+='<label style="display:flex;gap:6px;padding:4px 6px;border-bottom:1px solid #eef;'+(ok?'cursor:pointer':'color:#999')+'"><input type="radio" name="redp" value="'+i+'" '+(ok?'':'disabled')+' style="width:auto"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(d.nome||p||'file')+'</span><span style="font-size:12px;color:#777">'+esc(d.tipo||'')+(d.dimensione?' '+Math.ceil(d.dimensione/1024)+' KB':'')+(ok?'':(p?' troppo grande':' non allegabile'))+'</span></label>';}
    h+='</div>';}
-  h+='<p data-m style="color:#a50;font-size:13px;margin:8px 0 0"></p><button data-ok style="margin-top:8px;width:100%;padding:10px;background:#0b8a2f;color:#fff;border:0;font-size:15px;cursor:pointer">Usa questo file</button></div>';
+  h+='<p data-m style="color:#a50;font-size:13px;margin:8px 0 0"></p>'+(methods?'<div style="display:flex;gap:8px;margin-top:8px"><button data-me="email" style="flex:1;padding:10px;background:#0b5d46;color:#fff;border:0;font-size:15px;cursor:pointer">Invia per email</button><button data-me="wa" style="flex:1;padding:10px;background:#0b8a2f;color:#fff;border:0;font-size:15px;cursor:pointer">Invia per WhatsApp</button></div>':'<button data-ok style="margin-top:8px;width:100%;padding:10px;background:#0b8a2f;color:#fff;border:0;font-size:15px;cursor:pointer">Usa questo file</button>')+'</div>';
   ov.innerHTML=h;document.body.append(ov);const $=q=>ov.querySelector(q);
   const close=v=>{ov.remove();res(v);};
   $('[data-x]').onclick=()=>close(null);
-  $('[data-ok]').onclick=async()=>{const r=ov.querySelector('input[name=redp]:checked');if(!r){$('[data-m]').textContent='Scegli un file.';return;}const it=items[+r.value];$('[data-m]').textContent='Lettura del file...';
+  ov.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{const r=ov.querySelector('input[name=redp]:checked');if(!r){$('[data-m]').textContent='Scegli un file.';return;}const it=items[+r.value];const nome=it.d.nome||it.p.split('/').pop();close({action:b.dataset.me,ref:{path:it.p,nome,dimensione:it.d.dimensione||0,tipo:(nome.split('.').pop()||'FILE').toUpperCase(),existing:true}});});
+  const okb=$('[data-ok]');if(okb)okb.onclick=async()=>{const r=ov.querySelector('input[name=redp]:checked');if(!r){$('[data-m]').textContent='Scegli un file.';return;}const it=items[+r.value];$('[data-m]').textContent='Lettura del file...';
    try{const dl=await sb.storage.from('documenti').download(it.p);if(dl.error||!dl.data)throw dl.error||Error('file non leggibile');const b=dl.data;if(b.size>MAXB)throw Error('file oltre 10 MB');
     const nome=it.d.nome||it.p.split('/').pop();const f=new File([b],nome,{type:b.type||'application/octet-stream'});
     close({file:f,ref:{path:it.p,nome,dimensione:b.size,tipo:(nome.split('.').pop()||'FILE').toUpperCase(),existing:true}});}
    catch(e){$('[data-m]').textContent='Errore: '+(e.message||e);}};
  });
 }
-window.RighettoExistingDocs={pick};
+async function fetchOne(ref){const dl=await sb.storage.from('documenti').download(ref.path);if(dl.error||!dl.data)throw dl.error||Error('file non leggibile');const b=dl.data;if(b.size>MAXB)throw Error('file oltre 10 MB');const f=new File([b],ref.nome,{type:b.type||'application/octet-stream'});return {file:f,ref:{...ref,dimensione:b.size,existing:true}};}
+async function sendFrom(o){const r=await pick({...o,methods:true});if(!r)return;if(r.action==='email')return window.RighettoEmailComposer.open({clientIds:o.clientIds||[],propertyIds:o.propertyIds||[],existing:r.ref});return window.RighettoWaFile.open({clientId:(o.clientIds||[])[0]||null,propertyIds:o.propertyIds||[],existing:r.ref});}
+window.RighettoExistingDocs={pick,fetchOne,sendFrom};
+/* pulsante "Invia file esistente" dentro gli Allegati di immobile e scheda cliente */
+const BTN='font-size:13px;padding:5px 12px;margin:6px 8px;cursor:pointer;background:#0b5d46;color:#fff;border:0';
+function mk(fn){const b=document.createElement('button');b.type='button';b.className='red-send';b.style.cssText=BTN;b.textContent='Invia file esistente (email / WhatsApp)';b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();fn();};return b;}
+function scan(){
+ const ip=document.getElementById('ril-panel-allegati');const eid=document.getElementById('editId');
+ if(ip&&eid&&eid.value&&!ip.querySelector('.red-send')){ip.prepend(mk(()=>sendFrom({propertyIds:[document.getElementById('editId').value]})));}
+ else if(ip&&ip.querySelector('.red-send')&&(!eid||!eid.value))ip.querySelector('.red-send').remove();
+ document.querySelectorAll('[data-attachment-count]').forEach(h=>{if(h.parentNode.querySelector('.red-send'))return;let n=h,id=null;while(n&&!id){const x=n.querySelector&&n.querySelector('[data-client-id]');if(x&&x.dataset.clientId)id=x.dataset.clientId;n=n.parentElement;}if(!id)return;const b=mk(()=>sendFrom({clientIds:[id]}));h.after(b);});
+}
+let pend=false;new MutationObserver(()=>{if(pend)return;pend=true;setTimeout(()=>{pend=false;try{scan();}catch(e){}},400);}).observe(document.body,{childList:true,subtree:true});
+setTimeout(scan,800);
 })();
