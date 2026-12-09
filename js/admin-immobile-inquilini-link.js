@@ -35,6 +35,7 @@ async function load(){
   else if(!mid&&val('f_proprietario_nome')){L.unshift({cliente_id:null,c:{nome:val('f_proprietario_nome')},main:true});}
   L.forEach(x=>{if(String(x.cliente_id)===String(mid))x.main=true;});
   S.prop=L;}catch(e){S.prop=[];}
+ if(val('editId')===iid)loadedFor=iid;
 }
 async function act(k,o){
  if(k==='cal'){try{if(typeof showSection==='function')showSection('agenda');for(let i=0;i<20&&!(window.RighettoAgenda&&RighettoAgenda.newEvent);i++)await new Promise(r=>setTimeout(r,250));await new Promise(r=>setTimeout(r,500));await RighettoAgenda.newEvent({client_id:o.id,client:o.nome,phone:o.telefono,property_id:val('editId')||undefined,property:val('f_codice')||'',type:'gi-1'});}catch(err){alert('Agenda non pronta: riprova da Agenda.');}}
@@ -127,14 +128,14 @@ function renderList(){
  });
 }
 async function refresh(){await load();renderList();const w=document.querySelector('#sec-nuovo .rilv');if(w)header(w);}
-let busy=false,lastKey='',retries=0;
+let busy=false,lastKey='',retries=0,loadedFor='',busySince=0;
 function placeProp(){const pb=$('rilPropBox'),o=document.querySelector('.ril-owner');if(pb&&o&&pb.parentElement!==o)o.insertBefore(pb,o.firstChild);}
 async function sync(){
  if(busy)return;const iid=val('editId');const w=document.querySelector('#sec-nuovo .rilv');
  const blkOk=!!block();placeProp();
  const key=iid+'|'+(w?1:0)+'|'+(w&&w.querySelector('[data-rilv-tenant]')?1:0);
  if(key===lastKey)return;
- busy=true;try{
+ busy=true;busySince=Date.now();try{
   if(iid!==curId||!lastKey.startsWith(iid+'|')){await load();}
   lastKey=iid+'|'+(w?1:0)+'|'+(w&&w.querySelector('[data-rilv-tenant]')?1:0);
   renderList();if(w){header(w);lastKey=iid+'|1|1';}
@@ -143,4 +144,6 @@ async function sync(){
 let q=false;
 new MutationObserver(()=>{if(q)return;q=true;setTimeout(()=>{q=false;sync();},300);}).observe(document.body,{childList:true,subtree:true});
 sync();
+/* rete di sicurezza: se la scheda e' aperta ma i dati non sono ancora arrivati (prima lettura lenta), riprova */
+setInterval(()=>{if(busy&&Date.now()-busySince>25000)busy=false;const iid=val('editId');if(!iid||busy)return;const w=document.querySelector('#sec-nuovo .rilv');if(!w||!w.querySelector('.rilv-ico'))return;if(loadedFor!==iid||!w.querySelector('[data-rilv-tenant]')){lastKey='';retries=0;sync();}},2000);
 })();
