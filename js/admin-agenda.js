@@ -233,9 +233,9 @@ async function importData(){if(!ready)return;const file=root.querySelector('#ra-
    quel giorno/ora/agente e il cliente gia inserito; resta da aggiungere l'immobile. Niente viene salvato finche non si preme Salva. */
 let pickSeed=null,pickBar=null;
 function clearPick(){pickSeed=null;if(pickBar){pickBar.remove();pickBar=null;}}
-function pickSlot(seed){if(!ready||preview||!seed||!seed.client_id)return false;clearPick();pickSeed={client_id:seed.client_id,client:seed.client,phone:seed.phone,type:seed.type};
+function pickSlot(seed){if(!ready||preview||!seed||!seed.client_id)return false;clearPick();pickSeed={client_id:seed.client_id,client:seed.client,phone:seed.phone,type:seed.type,...(seed.property_id?{property_id:seed.property_id,property:seed.property,address:seed.address}:{})};
  pickBar=document.createElement('div');pickBar.id='ra-pick-bar';pickBar.setAttribute('role','status');pickBar.style.cssText='position:fixed;top:0;left:0;right:0;z-index:2147482000;background:#0b5d46;color:#fff;padding:10px 16px;font:15px Arial;display:flex;gap:14px;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.3)';
- pickBar.innerHTML='<span>Scegli un giorno e un orario nell\'agenda per l\'appuntamento con <b>'+esc(seed.client||'il cliente')+'</b></span><button type="button" style="background:#fff;color:#0b5d46;border:0;border-radius:4px;padding:5px 12px;cursor:pointer">Annulla</button>';
+ pickBar.innerHTML='<span>Scegli un giorno e un orario nell\'agenda per l\'appuntamento con <b>'+esc(seed.client||'il cliente')+'</b>'+(seed.property?' (immobile <b>'+esc(seed.property)+'</b>)':'')+'</span><button type="button" style="background:#fff;color:#0b5d46;border:0;border-radius:4px;padding:5px 12px;cursor:pointer">Annulla</button>';
  pickBar.querySelector('button').onclick=clearPick;document.body.appendChild(pickBar);return true;}
 function newEvent(o){if(!ready||preview)return;return editor({day:dayKey(new Date()),time:'09:00',duration:45,...(o||{})});}
 // Cronistoria e Agenda condividono gli stessi handler, nessun secondo archivio.

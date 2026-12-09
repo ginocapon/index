@@ -96,7 +96,7 @@ function build(p){
   pop.innerHTML=html;
   pop.querySelectorAll('a.rilv-own').forEach(el=>el.onclick=e=>{e.preventDefault();const o=list[+el.dataset.own];if(o&&o.id&&typeof editCliente==='function')editCliente(o.id);});
   pop.querySelectorAll('a[data-k]').forEach(el=>el.onclick=async e=>{e.preventDefault();const o=list[+el.dataset.own],k=el.dataset.k;
-   if(k==='cal'){try{const code=v('codice');if(typeof showSection==='function')showSection('agenda');for(let i=0;i<20&&!(window.RighettoAgenda&&RighettoAgenda.newEvent);i++)await new Promise(r=>setTimeout(r,250));await new Promise(r=>setTimeout(r,500));await RighettoAgenda.newEvent({client_id:o.id,client:o.nome,phone:o.tel,property_id:$('editId')?.value||undefined,property:code,address:v('indirizzo'),type:'gi-1'});}catch(err){alert('Agenda non pronta: riprova da Agenda.');}}
+   if(k==='cal'){try{if(typeof showSection==='function'){const moved=await showSection('agenda');if(moved===false)throw Error('Passaggio ad Agenda annullato.');}for(let i=0;i<20&&!(window.RighettoAgenda&&RighettoAgenda.pickSlot);i++)await new Promise(r=>setTimeout(r,250));await new Promise(r=>setTimeout(r,500));if(!RighettoAgenda.pickSlot({client_id:o.id,client:o.nome,phone:o.tel,property_id:$('editId')?.value||undefined,property:v('codice'),address:v('indirizzo'),type:'gi-1'}))throw Error('Agenda non pronta.');}catch(err){alert((err&&err.message?err.message:'Agenda non pronta')+' Nessun evento salvato.');}}
    else if(k==='wa'){waOpen(o,o.tel);}
    else if(k==='mail'){if(window.RighettoEmailComposer)RighettoEmailComposer.open({clientIds:[o.id]});else alert('Email non disponibile.');}
   });
