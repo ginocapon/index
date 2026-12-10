@@ -48,17 +48,20 @@ async function open({clientIds=[],propertyIds=[],isCurrent=()=>true,modelId=null
   else if(rcp.length>MAX_RCP)why.push('massimo '+MAX_RCP+' destinatari per invio (niente invii in blocco)');
   if(!$('[data-sub]').value.trim())why.push("scrivi l'oggetto");
   if($('[data-sch]').value!=='immediato')why.push('scegli invio "immediato" (programmato non ancora attivo)');
-  const ok=!why.length;$('[data-send]').disabled=!ok;
+  if(attachmentIssue)why.push(attachmentIssue);
+  const ok=!why.length;$('[data-send]').disabled=!ok||busy||sent;
   $('[data-note]').textContent=ok?'Pronto. Premendo Invia eMail vedi un riepilogo e confermi; nessun invio automatico.':'Per attivare Invia eMail: '+why.join('; ')+'.';}
  function recips(){return ($('[data-to]').value.match(/[^\s<>,;"]+@[^\s<>,;"]+/g)||[]).map(x=>x.toLowerCase());}
  mSel.onchange=draw;$('[data-to]').oninput=draw;$('[data-sub]').oninput=draw;$('[data-sch]').onchange=()=>{$('[data-schx]').hidden=$('[data-sch]').value!=='schedulato';draw();};
  $('[data-x]').onclick=()=>ov.remove();$('[data-clr]').onclick=()=>{sel.clear();draw();};
  const files=[];const MAXB=10*1024*1024;
- let existingRef=null;
- function addFiles(list,ref){const f=[...list][0];if(!f)return;existingRef=ref||null;stored=null;const n=$('[data-note]');if(f.size>MAXB){n.textContent='File troppo grande: massimo 10 MB.';return;}files.length=0;files.push(f);$('[data-att]').textContent=1;$('[data-att]').title=f.name;let fn=$('[data-fn]');if(!fn){fn=document.createElement('span');fn.dataset.fn='';fn.style.cssText='font-size:12px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';$('[data-att]').after(fn);}fn.textContent=f.name+' ('+Math.ceil(f.size/1024)+' KB)';draw();if([...list].length>1)n.textContent='Un solo file per mail: preso '+f.name+'. Per gli altri file invia una mail per file.';}
+ let existingRef=null,attachmentIssue='',attachmentEpoch=0,attachmentLoading=false;
+ function attachmentStart(message,loading=false){attachmentLoading=loading;attachmentIssue=message;const epoch=++attachmentEpoch;draw();return epoch;}
+ function attachmentError(epoch,message){if(epoch!==attachmentEpoch||!ov.isConnected)return;attachmentLoading=false;attachmentIssue=message;draw();}
+ function addFiles(list,ref){const f=[...list][0];if(!f||busy||sent)return;const epoch=++attachmentEpoch;const n=$('[data-note]');if(f.size>MAXB||!f.size){attachmentError(epoch,f.size?'file troppo grande (massimo 10 MB), scegli un altro file':'file vuoto, scegli un altro file');return;}attachmentLoading=false;attachmentIssue='';existingRef=ref||null;stored=null;files.length=0;files.push(f);$('[data-att]').textContent=1;$('[data-att]').title=f.name;let fn=$('[data-fn]');if(!fn){fn=document.createElement('span');fn.dataset.fn='';fn.style.cssText='font-size:12px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';$('[data-att]').after(fn);}fn.textContent=f.name+' ('+Math.ceil(f.size/1024)+' KB)';draw();if([...list].length>1)n.textContent='Un solo file per mail: preso '+f.name+'. Per gli altri file invia una mail per file.';}
  $('[data-dz]').onclick=e=>{if(e.target.closest('[data-ex]'))return;$('[data-file]').click();};
- $('[data-ex]').onclick=async e=>{e.stopPropagation();if(!window.RighettoExistingDocs){$('[data-note]').textContent='Modulo allegati non caricato.';return;}const r=await RighettoExistingDocs.pick({clientIds:(typeof clients!=='undefined'?clients:[]).map(c=>c.id),propertyIds:[...sel.keys()]});if(r)addFiles([r.file],r.ref);};
- if(existing&&window.RighettoExistingDocs)RighettoExistingDocs.fetchOne(existing).then(r=>addFiles([r.file],r.ref)).catch(e=>{$('[data-note]').textContent='File non leggibile: '+(e.message||e);});
+ $('[data-ex]').onclick=async e=>{e.stopPropagation();if(busy||sent)return;const previous=attachmentIssue;const pickerAlreadyLoading=attachmentLoading;const epoch=attachmentStart('scegli o chiudi la selezione degli allegati');try{if(!window.RighettoExistingDocs)throw Error('modulo allegati non caricato');const r=await RighettoExistingDocs.pick({clientIds:clients.map(c=>c.id),propertyIds:[...sel.keys()]});if(epoch!==attachmentEpoch||!ov.isConnected)return;if(r){if(!r.file||!r.ref)throw Error('allegato non disponibile');addFiles([r.file],r.ref);}else{attachmentIssue=pickerAlreadyLoading?'allegato precedente non caricato, scegli un file':previous;draw();}}catch(e){attachmentError(epoch,'allegato non caricato ('+(e.message||e)+'), scegli un file');}};
+ async function loadExisting(ref){const epoch=attachmentStart('caricamento dell’allegato in corso, attendi',true);try{if(!window.RighettoExistingDocs)throw Error('modulo allegati non caricato');const r=await RighettoExistingDocs.fetchOne(ref);if(epoch!==attachmentEpoch||!ov.isConnected)return;if(!r?.file||!r.ref)throw Error('allegato non disponibile');addFiles([r.file],r.ref);}catch(e){attachmentError(epoch,'allegato non caricato ('+(e.message||e)+'), scegli un file');}}
  $('[data-file]').onchange=e=>{addFiles(e.target.files);e.target.value='';};
  const dz=$('.rec-main');dz.addEventListener('dragover',e=>{e.preventDefault();dz.style.outline='3px dashed #0b8a2f';});dz.addEventListener('dragleave',()=>{dz.style.outline='';});dz.addEventListener('drop',e=>{e.preventDefault();dz.style.outline='';if(e.dataTransfer?.files?.length)addFiles(e.dataTransfer.files);});
  const b64=f=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>ko(r.error);r.readAsDataURL(f);});
@@ -74,9 +77,9 @@ async function open({clientIds=[],propertyIds=[],isCurrent=()=>true,modelId=null
  async function regAgenda(addr,c,me,att){const t=new Date();t.setSeconds(0,0);const end=new Date(t.getTime()+300000);const ag=/linda/i.test(sSel.value)||/linda/i.test(me||'')&&!/gino/i.test(sSel.value)?'Linda':'Gino';const pids=[...sel.keys()];const bodyTxt=($('[data-body]').innerText||'').trim().slice(0,4000);const rows=(pids.length?pids:[null]).map(pid=>({type_id:'gi-2',title:'email',agents:[ag],starts_at:t.toISOString(),ends_at:end.toISOString(),timezone:'Europe/Rome',source:'sito-righetto',client_id:c?c.id:null,property_id:pid,notes_internal:'Email inviata a '+addr+' - '+$('[data-sub]').value+(bodyTxt?'\n\n'+bodyTxt:'')+marker(att),notes_public:'',done:false,source_payload:{registered_at_send:true,channel:'email',recipient:addr,sender:sSel.value,attachments:att?[{nome:att.nome,path:att.path,bucket:'documenti'}]:[]}}));const r=await sb.from('agenda_events').insert(rows).select('id');if(r.error)throw r.error;return r.data.length;}
  async function findClient(addr){const known=clients.find(c=>(c.email||'').toLowerCase()===addr);if(known)return known;const r=await sb.from('clienti').select('id,nome,nome_proprio,cognome,email').ilike('email',addr).limit(2);return (r.data&&r.data.length===1)?r.data[0]:null;}
  let busy=false,sent=false;
- $('[data-send]').onclick=async()=>{if(busy||sent)return;const b=$('[data-send]');const to=[...new Set(recips())];if(!to.length||to.length>MAX_RCP||(testRecipient&&!to.every(a=>a===TEST_ONLY))||!$('[data-sub]').value.trim())return;
-  if(!(await confirmBox(to)))return;busy=true;b.disabled=true;const note=$('[data-note]');const out=[];
-  let fileB64=null;try{if(files.length)fileB64=await b64(files[0]);}catch(e){note.textContent='File non leggibile: '+(e.message||e);busy=false;b.disabled=false;return;}
+ $('[data-send]').onclick=async()=>{if(busy||sent||attachmentIssue||!ov.isConnected)return;const epoch=attachmentEpoch;const b=$('[data-send]');const to=[...new Set(recips())];if(!to.length||to.length>MAX_RCP||(testRecipient&&!to.every(a=>a===TEST_ONLY))||!$('[data-sub]').value.trim())return;
+  if(!(await confirmBox(to))||busy||sent||attachmentIssue||epoch!==attachmentEpoch||!ov.isConnected)return;busy=true;b.disabled=true;const note=$('[data-note]');const out=[];
+  let fileB64=null;try{if(files.length)fileB64=await b64(files[0]);}catch(e){busy=false;attachmentError(epoch,'file non leggibile ('+(e.message||e)+'), scegli un altro file');return;}
   try{const tok=(await sb.auth.getSession()).data.session.access_token;const u=await sb.auth.getUser();const me=u.data?.user?.email||null;
    for(const addr of to){note.textContent='Invio a '+addr+'...';const c=await findClient(addr);let h='<div>'+$('[data-body]').innerHTML+$('[data-cards]').innerHTML+'</div>';
     if(c){const nm=window.clienteDisplayName?clienteDisplayName(c):(c.nome||'');h=h.replace(/\[nome_cliente\]/g,esc(c.nome_proprio||'')).replace(/\[cognome_cliente\]/g,esc(c.cognome||''));}
@@ -85,7 +88,7 @@ async function open({clientIds=[],propertyIds=[],isCurrent=()=>true,modelId=null
     let dl='';if(att){const m=await linkDocs(att,c);dl=' ('+m.join('; ')+')';}out.push(addr+': '+st+(files.length?' con allegato '+files[0].name:'')+log+agl+fl+dl);}
    sent=out.every(x=>/: inviata/.test(x));note.innerHTML=out.map(esc).join('<br>');if(!sent){busy=false;b.disabled=false;}
   }catch(e){note.textContent='Errore: '+(e.message||e);busy=false;b.disabled=false;}};
- draw();
+ if(existing)void loadExisting(existing);else draw();
 }
 window.RighettoEmailComposer=Object.freeze({open});
 })();
