@@ -6,7 +6,7 @@ function linkify(root){if(!root||!root.nodeType)return;const w=document.createTr
 let pending=false;const mo=new MutationObserver(ms=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1||n.nodeType===3)linkify(n);});});
 function start(){mo.observe(document.body,{childList:true,subtree:true,characterData:false});linkify(document.body);}
 if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
-async function openPriv(path){try{const r=await sb.storage.from('documenti').createSignedUrl(path,300);if(r.error||!r.data?.signedUrl)throw r.error||Error('link non disponibile');window.open(r.data.signedUrl,'_blank','noopener');}catch(e){alert('Impossibile aprire il file: '+(e.message||e));}}
+async function openPriv(path){if(/^vecchio-sistema(?:-clienti)?\//.test(path)&&typeof rigOpenB2==='function'){rigOpenB2(path);return;}try{const r=await sb.storage.from('documenti').createSignedUrl(path,300);if(r.error||!r.data?.signedUrl)throw r.error||Error('link non disponibile');window.open(r.data.signedUrl,'_blank','noopener');}catch(e){alert('Impossibile aprire il file: '+(e.message||e));}}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a');if(!a)return;let path=a.dataset.privPath||null;if(!path){const m=(a.getAttribute('href')||'').match(/\/storage\/v1\/object\/(?:authenticated|public)\/documenti\/([^?#]+)/);if(m)path=decodeURIComponent(m[1]);}
  if(!path||!/^[^.\/][^]*$/.test(path)||path.includes('..'))return;e.preventDefault();e.stopPropagation();openPriv(path);},true);
 })();
