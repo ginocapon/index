@@ -46,3 +46,10 @@ html body #sec-nuovo #ril-panel-allegati .doc-card-face:focus-visible{outline:3p
 
 html body #sec-nuovo #ril-panel-allegati .doc-item>.doc-actions>button{border:1px solid #075b3b!important;border-radius:4px!important;background:#e3f2e8!important;color:#075b3b!important}
 html body #sec-nuovo #ril-panel-allegati .doc-item>.doc-actions>button.doc-del{border-color:#a92f2f!important;background:#fff2ef!important;color:#a92f2f!important}
+
+/* Griglia Documenti riservati della scheda Immobile; non tocca Clienti, foto o comandi. */
+html body #sec-nuovo [data-summary-documents] .ril-documents .ril-summary-file{
+ min-height:54px!important;
+ padding-block:4px!important;
+ gap:2px!important;
+}
