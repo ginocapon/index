@@ -6123,16 +6123,8 @@ async function ownerOpenCliente(n) {
   await openSchedaProprietario(c.id);
 }
 async function openSchedaProprietario(id) {
-  const {data,error}=await sb.from('clienti').select('*').eq('id',id).maybeSingle();
-  if(error || !data) { toast('Scheda cliente non disponibile'+(error?': '+error.message:''),'error'); return; }
-  allClienti=allClienti.filter(c=>String(c.id)!==String(id)); allClienti.push(data);
-  editCliente(id);
-  // La scheda cliente sta dentro una sezione con proprio livello: la porto in cima al body per stare sopra la finestra proprietari.
-  const cm=document.getElementById('clienteModal');
-  if(cm.parentNode!==document.body) document.body.appendChild(cm);
-  cm.style.zIndex='1200';
-  // Evita cancellazioni involontarie da questa vista: si modifica la rubrica, non l'immobile.
-  document.getElementById('btnDeleteCliente').style.display='none';
+  if(!window.RighettoCliente?.openFromProperty){toast('Scheda cliente non disponibile','error');return;}
+  await RighettoCliente.openFromProperty(id,document.activeElement);
 }
 function ownerNewCliente() {
   try { sessionStorage.removeItem('righetto_return_after_cliente'); } catch(e) {}
@@ -18452,13 +18444,13 @@ window.showSection('home');
 <script>window.RIGHETTO_SYNC_ATTIVA=true;</script>
 <script src="js/admin-agenda.js?v=20261209-pick2"></script>
 <script src="js/admin-clienti-upload.js?v=20261122-orange-preview-v1"></script>
-<script src="js/admin-cliente-scheda.js?v=20261209-mob2"></script>
+<script src="js/admin-cliente-scheda.js?v=20261210-flussi-v2"></script>
 <script src="js/admin-client-phone-actions.js?v=20261203-icone-v4-125"></script>
-<script src="js/admin-email-composer.js?v=20261210-mail-v13"></script>
-<script src="js/admin-private-links.js?v=20261210-pl3"></script>
-<script src="js/admin-existing-docs.js?v=20261210-ed7"></script>
+<script src="js/admin-email-composer.js?v=20261210-flussi-v2"></script>
+<script src="js/admin-private-links.js?v=20261210-flussi-v2"></script>
+<script src="js/admin-existing-docs.js?v=20261210-flussi-v2"></script>
 <script src="js/admin-immobile-allegati-verde.js?v=20261210-iav2"></script>
-<script src="js/admin-wa-file.js?v=20261209-wf4"></script>
+<script src="js/admin-wa-file.js?v=20261210-flussi-v2"></script>
 <script src="js/admin-adeguata-verifica.js?v=20261203-av-v1"></script>
 <script src="js/admin-cliente-azienda.js?v=20261203-az-v1"></script>
 <script src="js/admin-visure.js?v=20261204-vis-v3"></script>
@@ -18489,7 +18481,7 @@ window.rigOwnerReady(()=>{if(typeof sb!=='undefined')bindAuthenticatedNavigation
 </script>
 <script src="js/admin-share-preview.js?v=20261103"></script>
 <script src="js/vendor/libphonenumber-max.js?v=20261107-personale-v1"></script>
-<script src="js/admin-client-whatsapp.js?v=20261202-registra"></script>
+<script src="js/admin-client-whatsapp.js?v=20261210-flussi-v2"></script>
 <script src="js/admin-wa-property-selection.js?v=20261112-unified-20261107-export"></script>
 <script src="js/admin-cliente-comunicazioni.js?v=20261203-privacy-v1"></script>
 <script src="js/admin-cliente-documenti.js?v=20261106-1038"></script>
@@ -18510,8 +18502,8 @@ window.rigOwnerReady(()=>{if(typeof sb!=='undefined')bindAuthenticatedNavigation
 <script src="js/admin-immobile-dati-aggiuntivi.js?v=20261207-scheda-vecchio-v5"></script>
 <script src="js/admin-immobile-scheda-vecchio.js?v=20261208-savebar-v1"></script>
 <script src="js/admin-cliente-scheda-verde.js?v=20261207-scheda-verde-v8"></script>
-<script src="js/admin-immobile-scheda-verde.js?v=20261209-m3"></script>
-<script src="js/admin-immobile-inquilini-link.js?v=20261210-owner-first-v1"></script>
+<script src="js/admin-immobile-scheda-verde.js?v=20261210-flussi-v2"></script>
+<script src="js/admin-immobile-inquilini-link.js?v=20261210-flussi-v2"></script>
 <script src="js/admin-cronistoria-extra.js?v=20261209-1"></script>
 <script src="js/documenti-temporanei-schede.js?v=20261209-1"></script>
 <script src="js/admin-file-card-colors.js?v=20261207-scheda-verde-v8"></script>
