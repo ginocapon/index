@@ -2597,10 +2597,10 @@ tr:hover td { background: rgba(206,224,143,0.06); }
                 <div class="section-divider">Proprietario <span style="background:#e67e22;color:white;font-size:0.65rem;padding:2px 6px;border-radius:4px;margin-left:4px">🔒 SOLO OPERATORE</span></div>
 
                 <div class="form-group form-full">
-                  <label>Proprietario (cerca in Clienti)</label>
+                  <label for="f_proprietario_search">Proprietario (cerca in Clienti)</label>
                   <div class="proprietario-search-row" style="display:flex;gap:12px;align-items:stretch;flex-wrap:wrap">
                     <div class="proprietario-search-field" style="position:relative;flex:1;min-width:240px">
-                      <input type="text" id="f_proprietario_search" placeholder="Nome, cognome, email o telefono…" oninput="searchProprietario(this.value)" onfocus="searchProprietario(this.value)" autocomplete="off" style="padding-right:50px;width:100%;min-height:48px;font-size:0.92rem">
+                      <input type="text" id="f_proprietario_search" placeholder="Nome, cognome, email o telefono…" oninput="onProprietarioSearchInput(this.value)" onfocus="searchProprietario(this.value)" autocomplete="off" style="padding-right:50px;width:100%;min-height:48px;font-size:0.92rem">
                       <span style="position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:20px;pointer-events:none;background:#fff;border:1.5px solid var(--caffe3);border-radius:50%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,0.15)" id="proprietarioSearchIcon">🔍</span>
                       <input type="hidden" id="f_proprietario_id">
                       <input type="hidden" id="f_proprietario_nome">
@@ -6167,11 +6167,26 @@ function ownerRefreshCliente(saved) {
 let _proprietarioTimeout = null;
 let _proprietarioCache = [];
 
+function onProprietarioSearchInput(value) {
+  if (!document.getElementById('editId').value && document.getElementById('f_proprietario_id').value) {
+    // Typing after a selection requires an explicit new choice; never save the previous person by accident.
+    for (const key of ['id','nome','tel','email']) document.getElementById('f_proprietario_'+key).value = '';
+    renderProprietarioCard();
+  }
+  searchProprietario(value);
+}
+
 async function searchProprietario(query) {
   const resultsDiv = document.getElementById('proprietarioResults');
   const icon = document.getElementById('proprietarioSearchIcon');
 
-  if (!query || query.length < 2) {
+  const input = document.getElementById('f_proprietario_search');
+  const principal = window.RighettoGatedPrincipal;
+  const editId = document.getElementById('editId').value;
+  clearTimeout(_proprietarioTimeout);
+  _proprietarioCache = [];
+  resultsDiv.style.display = 'none';
+  if (!principal || !query || query.trim().length < 2) {
     resultsDiv.style.display = 'none';
     icon.textContent = '🔍';
     return;
@@ -6180,7 +6195,6 @@ async function searchProprietario(query) {
   // Mostra clessidra durante la ricerca
   icon.textContent = '⏳';
 
-  clearTimeout(_proprietarioTimeout);
   _proprietarioTimeout = setTimeout(async () => {
     try {
       const qRaw = query.trim();
@@ -6200,7 +6214,9 @@ async function searchProprietario(query) {
         });
         req = req.or(orParts.join(','));
       }
-      const { data } = await req.order('nome').limit(25);
+      const { data, error } = await req.order('nome').limit(25);
+      if (principal !== window.RighettoGatedPrincipal || editId !== document.getElementById('editId').value || input.value !== query || document.body.dataset.adminArea !== 'nuovo') return;
+      if (error) throw error;
 
       _proprietarioCache = data || [];
       icon.textContent = '🔍';
@@ -18495,7 +18511,7 @@ window.rigOwnerReady(()=>{if(typeof sb!=='undefined')bindAuthenticatedNavigation
 <script src="js/admin-immobile-scheda-vecchio.js?v=20261208-savebar-v1"></script>
 <script src="js/admin-cliente-scheda-verde.js?v=20261207-scheda-verde-v8"></script>
 <script src="js/admin-immobile-scheda-verde.js?v=20261209-m3"></script>
-<script src="js/admin-immobile-inquilini-link.js?v=20261209-inq-v13"></script>
+<script src="js/admin-immobile-inquilini-link.js?v=20261210-owner-first-v1"></script>
 <script src="js/admin-cronistoria-extra.js?v=20261209-1"></script>
 <script src="js/documenti-temporanei-schede.js?v=20261209-1"></script>
 <script src="js/admin-file-card-colors.js?v=20261207-scheda-verde-v8"></script>
