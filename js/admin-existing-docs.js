@@ -44,6 +44,7 @@ function outside(o){document.querySelector('.red-ov')?.remove();const ov=documen
 function scan(){
  const ip=document.getElementById('ril-panel-allegati');const eid=document.getElementById('editId');
  if(ip&&eid&&eid.value&&!ip.querySelector('.red-send')){ip.prepend(mk(()=>sendFrom({propertyIds:[document.getElementById('editId').value]})));}
+ if(ip){const g0=ip.querySelector('.red-send'),o0=ip.querySelector('.red-new');if(g0&&o0&&g0.previousElementSibling!==o0&&o0.previousElementSibling!==g0)g0.after(o0);}
  if(ip&&eid&&eid.value&&!ip.querySelector('.red-new')){const g=ip.querySelector('.red-send');if(g){const bo=mk(()=>outside({p:document.getElementById('editId').value}),'Invia file da fuori (email / WhatsApp)');bo.className='red-new';bo.style.setProperty('background','#f28c00','important');g.after(bo);}}
  if(ip){const old=ip.querySelector('#propertyFileEmail');if(old&&old.style.display!=='none')old.style.setProperty('display','none','important');}
  else if(ip&&ip.querySelector('.red-send')&&(!eid||!eid.value))ip.querySelectorAll('.red-send,.red-new').forEach(x=>x.remove());
