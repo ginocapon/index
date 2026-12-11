@@ -1,4 +1,4 @@
-/* Scelta di un documento GIA' presente negli allegati di immobili/cliente, da usare in email e WhatsApp. Nessuna copia: si legge il file esistente, l'originale non viene toccato. */
+/* Allegati: il pulsante apre un riquadro sempre vuoto; il file trascinato è subito acquisito e «Invia mail» apre il composer email con destinatario e file pronti. La scelta di un documento GIA' presente (pick) resta solo per il dialogo WhatsApp del proprietario. Nessuna copia: si legge il file esistente, l'originale non viene toccato. */
 (function(){'use strict';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MAXB=10*1024*1024;
@@ -40,6 +40,22 @@ async function b2Get(key){const a=await sb.auth.getSession();if(a.error||!a.data
 const isB2=p=>/^vecchio-sistema(?:-clienti)?\//.test(p||'');
 async function fetchOne(ref){if(isB2(ref.path)){const b=await b2Get(ref.path);const f=new File([b],ref.nome,{type:b.type||'application/octet-stream'});return {file:f,ref:{...ref,dimensione:b.size,existing:true}};}const dl=await sb.storage.from('documenti').download(ref.path);if(dl.error||!dl.data)throw dl.error||Error('file non leggibile');const b=dl.data;if(b.size>MAXB)throw Error('file oltre 10 MB');const f=new File([b],ref.nome,{type:b.type||'application/octet-stream'});return {file:f,ref:{...ref,dimensione:b.size,existing:true}};}
 let choosing=false;
+function stage({isCurrent=()=>true}={}){
+ document.querySelector('.red-ov')?.remove();
+ return new Promise(res=>{
+  const ov=document.createElement('div');ov.className='red-ov';ov.style.cssText='position:fixed;inset:0;z-index:19500;background:#000a;display:flex;align-items:center;justify-content:center;padding:10px;font:14px Arial';
+  ov.innerHTML='<div style="background:#fff;width:min(620px,100%);border:2px solid #0b5d46;padding:16px;box-sizing:border-box"><div style="display:flex;align-items:center"><h3 style="margin:0;flex:1;color:#0b5d46">File da inviare</h3><button data-x style="font-size:22px;border:0;background:none;cursor:pointer" aria-label="Chiudi">×</button></div><p style="font-size:12px;color:#555;margin:6px 0">Trascina qui il file o clicca per sceglierlo (max 10 MB). Il file è subito acquisito: niente da confermare. Viene archiviato sulla scheda solo quando invii l’email.</p><div data-dz style="margin:10px 0 0;border:2px dashed #7aa;padding:26px 10px;text-align:center;cursor:pointer;background:#f4faf7;font-size:13px">Trascina qui il file oppure clicca per sceglierlo<input type="file" data-up hidden></div><p data-upn style="margin:6px 0 0;font-size:13px;color:#0b5d46"></p><p data-m style="color:#a50;font-size:13px;margin:8px 0 0"></p><button data-go disabled style="margin-top:8px;width:100%;padding:10px;background:#0b5d46;color:#fff;border:0;font-size:15px;cursor:pointer">Invia mail</button></div>';
+  document.body.append(ov);const $=q=>ov.querySelector(q);
+  const close=v=>{ov.remove();res(v);};
+  let up=null;const upi=$('[data-up]'),dz=$('[data-dz]');
+  const setUp=f=>{if(!f)return;if(!f.size){$('[data-m]').textContent='File vuoto.';return;}if(f.size>MAXB){$('[data-m]').textContent='Il file supera 10 MB ('+(f.size/1048576).toFixed(1)+' MB): troppo grande per email.';return;}up=f;$('[data-m]').textContent='';$('[data-upn]').textContent='File acquisito: '+f.name+' ('+Math.ceil(f.size/1024)+' KB)';$('[data-go]').disabled=false;};
+  dz.onclick=()=>upi.click();upi.onclick=e=>e.stopPropagation();upi.onchange=()=>setUp(upi.files[0]);
+  dz.ondragover=e=>{e.preventDefault();};dz.ondrop=e=>{e.preventDefault();setUp(e.dataTransfer.files[0]);};
+  $('[data-x]').onclick=()=>close(null);
+  ov.addEventListener('keydown',e=>{if(e.key==='Escape')close(null);});
+  $('[data-go]').onclick=()=>{if(up&&isCurrent())close({upload:up});};
+ });
+}
 async function sendFrom(o){
  if(choosing||document.querySelector('.red-ov'))return false;choosing=true;
  try{
@@ -48,10 +64,9 @@ async function sendFrom(o){
   let ids=o.clientIds||[];const props=o.propertyIds||[];
   if(!ids.length&&props.length===1){const c=await pickPropertyClient(props[0],isCurrent);if(!c)return false;ids=[c];}
   if(ids.length!==1||!isCurrent())return false;
-  const r=await pick({clientIds:ids,propertyIds:props,methods:true});if(!r||!isCurrent())return false;
-  const args={propertyIds:props,existing:r.ref||null,uploadedFile:r.upload||null,isCurrent};
-  if(r.action==='email')return await window.RighettoEmailComposer.open({...args,clientIds:ids,fromClientCard:true});
-  return await window.RighettoWaFile.open({...args,clientId:ids[0],lockRecipient:true});
+  const r=await stage({isCurrent});if(!r||!r.upload||!isCurrent())return false;
+  if(!window.RighettoEmailComposer)return false;
+  return await window.RighettoEmailComposer.open({clientIds:ids,propertyIds:props,uploadedFile:r.upload,fromClientCard:true,isCurrent});
  }catch(e){alert(e.message||'Preparazione allegato non riuscita.');return false;}finally{choosing=false;}
 }
 async function linkClientDocument(id, entry){
@@ -93,7 +108,7 @@ async function pickPropertyClient(propertyId,isCurrent){
   next.onclick=()=>stop(isCurrent()&&chosen?chosen.id:null);document.body.append(ov);ov.querySelector('[data-cancel]').focus();
  });
 }
-function mk(fn){const b=document.createElement('button');b.type='button';b.className='red-send';b.style.cssText=BTN;b.textContent='Invia file esistente (email / WhatsApp)';b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();fn();};return b;}
+function mk(fn){const b=document.createElement('button');b.type='button';b.className='red-send';b.style.cssText=BTN;b.textContent='Invia email con allegati';b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();fn();};return b;}
 function scan(){
  const ip=document.getElementById('ril-panel-allegati');const eid=document.getElementById('editId');
  if(ip&&eid&&eid.value&&!ip.querySelector('.red-send')){ip.prepend(mk(()=>{const id=document.getElementById('editId')?.value;if(id)return sendFrom({propertyIds:[id],isCurrent:()=>ip.isConnected&&document.getElementById('editId')?.value===id});}));}
