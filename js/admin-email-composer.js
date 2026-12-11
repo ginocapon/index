@@ -21,6 +21,7 @@ const CSS=`.rec-ov{position:fixed;inset:0;z-index:18500;background:#0b2e22d0;ove
 .rec-badge{display:inline-block;min-width:20px;text-align:center;border-radius:10px;color:#fff;padding:2px 6px;font-size:12px}.rec-res{border:1px solid #7fae9a;background:#fff;max-height:140px;overflow:auto}.rec-res div{padding:5px 8px;cursor:pointer}.rec-res div:hover{background:#e3f1ea}
 @media(max-width:760px){.rec-box{grid-template-columns:minmax(0,1fr);margin:8px}.rec-main{grid-row:1}.rec-top{flex-wrap:wrap}.rec-top input{min-width:150px;max-width:100%}.rec-row input{min-width:0;box-sizing:border-box;width:100%}.rec-row span{width:70px;flex:none}.rec-page{padding:12px}.rec-prev{padding:8px}}
 .rec-note{font-size:12px;color:#8a3b00}.rec-x{margin-left:auto;background:none;border:0;font-size:24px;cursor:pointer;color:#0b5d46}`;
+const RESULT_CSS=`.rec-result.confirm{background:#fff;border:1px solid #dce9e1;position:relative;text-align:center;border-radius:16px;padding:50px 26px 32px;max-width:560px;width:100%;box-shadow:0 18px 55px #112c2359}.rec-result .exit{position:absolute;right:12px;top:12px;width:44px;height:44px;border:1px solid #dce9e1;border-radius:50%;display:grid;place-items:center;background:white;color:#0b5d46;font-size:28px;line-height:1;cursor:pointer}.rec-result button:focus-visible{outline:3px solid #0b5d46;outline-offset:3px}.rec-result .mark{width:88px;height:88px;border-radius:50%;display:grid;place-items:center;margin:0 auto 22px;background:#e4f6eb;color:#10753e}.rec-result .mark svg{width:50px;height:50px}.rec-result.scheduled .mark{background:#e8f1fa;color:#245489}.rec-result.failed .mark{background:#fbeae9;color:#a83131}.rec-result .eyebrow{color:#476658;font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin:0 0 10px}.rec-result h1{font-size:clamp(25px,5vw,32px);line-height:1.13;margin:0 0 12px}.rec-result p{line-height:1.55;margin:0}.rec-result .description{color:#3a5148;max-width:420px;margin:auto}.rec-result .warning{margin-top:20px;background:#fff5df;border:1px solid #efdbad;color:#623b00;border-radius:8px;padding:11px 14px}.rec-result .footer{margin-top:22px;border-top:1px solid #dce9e1;padding:16px 0 0;font-size:13px;color:#476658;overflow-wrap:anywhere}.rec-ov.rec-finished{display:grid;place-items:center;padding:36px 14px;background:#254b3e}.rec-result.confirm{margin:auto;box-sizing:border-box}.rec-result [hidden]{display:none}.rec-result .warning{overflow-wrap:anywhere}.rec-result button{box-sizing:border-box}`;
 async function logHistory(clients,from,subject){const u=await sb.auth.getUser();for(const c of clients){const r=await sb.from('cliente_cronistoria').insert([{cliente_id:c.id,tipo:'nota',testo:'Email inviata da '+from+': '+subject,autore:u.data?.user?.email||null}]);if(r.error)throw r.error;}}
 async function open({clientIds=[],propertyIds=[],isCurrent=()=>true,modelId=null,subject='',testRecipient=false,existing=null,uploadedFile=null,fromClientCard=false}={}){
  const principal=window.RighettoGatedPrincipal;
@@ -101,20 +102,45 @@ async function open({clientIds=[],propertyIds=[],isCurrent=()=>true,modelId=null
  async function regAgenda(addr,c,me,att,sentAt){const t=sentAt?new Date(sentAt):new Date();t.setSeconds(0,0);const end=new Date(t.getTime()+300000);const ag=/linda/i.test(sSel.value)||/linda/i.test(me||'')&&!/gino/i.test(sSel.value)?'Linda':'Gino';const pids=[...sel.keys()];const bodyTxt=($('[data-body]').innerText||'').trim().slice(0,4000);const rows=(pids.length?pids:[null]).map(pid=>({type_id:'gi-2',title:'email',agents:[ag],starts_at:t.toISOString(),ends_at:end.toISOString(),timezone:'Europe/Rome',source:'sito-righetto',client_id:c?c.id:null,property_id:pid,notes_internal:'Email inviata a '+addr+' - '+$('[data-sub]').value+(bodyTxt?'\n\n'+bodyTxt:'')+marker(att),notes_public:'',done:false,source_payload:{registered_at_send:true,channel:'email',recipient:addr,sender:sSel.value,attachments:att?[{nome:att.nome,path:att.path,bucket:'documenti'}]:[]}}));const r=await sb.from('agenda_events').insert(rows).select('id');if(r.error)throw r.error;return r.data.length;}
  async function findClient(addr){const known=clients.find(c=>(c.email||'').toLowerCase()===addr);if(known)return known;const r=await sb.from('clienti').select('id,nome,nome_proprio,cognome,email').ilike('email',addr).limit(2);return (r.data&&r.data.length===1)?r.data[0]:null;}
  function confirmBox(rcp){return new Promise(res=>{const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#000a;z-index:19500;display:flex;align-items:center;justify-content:center';d.innerHTML='<div style="background:#fff;max-width:480px;padding:20px;border:2px solid #0b5d46;font:14px Arial"><h3 style="margin:0 0 10px;color:#0b5d46">Conferma invio email</h3><p><b>Da:</b> '+esc($('[data-n]').value)+' &lt;'+esc(sSel.value)+'&gt;<br><b>A:</b> '+rcp.map(esc).join(', ')+'<br><b>Oggetto:</b> '+esc($('[data-sub]').value)+'<br><b>Immobili:</b> '+sel.size+'</p><p style="font-size:12px;color:#555">La mail parte subito. Ogni invio riuscito viene registrato nello storico del cliente.</p><button data-n1 style="padding:9px 14px">Annulla</button> <button data-y1 style="padding:9px 14px;background:#0b5d46;color:#fff;border:0">Conferma e invia</button></div>';document.body.append(d);d.querySelector('[data-n1]').onclick=()=>{d.remove();res(false);};d.querySelector('[data-y1]').onclick=()=>{d.remove();res(true);};});}
+ function showOutcome(state, addresses, problems=[]){
+  if(!ov.isConnected)return;
+  const msg={sent:['Messaggio inviato con successo','Invio completato.'],partial:['Messaggio inviato con successo','Il messaggio è partito, ma la registrazione non è completa.'],failed:['Messaggio non inviato','Il servizio ha confermato che l’email non è partita.'],unknown:['Esito invio da verificare','Il servizio non ha confermato tutti gli esiti.'],mixed:['Invio completato solo in parte','Non tutti i destinatari hanno ricevuto un esito positivo.']};
+  const [title,description]=msg[state];
+  const icon=state==='failed'?'<path d="M15 15l20 20m0-20L15 35"/>':state==='sent'||state==='partial'?'<path d="M9 25l10 10L41 14"/>':'<circle cx="25" cy="25" r="18"/><path d="M25 14v12l7 5"/>';
+  const panel=document.createElement('section');panel.className='rec-result confirm '+(state==='unknown'||state==='mixed'?'scheduled':state);panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','rec-result-title');
+  panel.innerHTML='<button type="button" class="exit" aria-label="Chiudi riquadro">×</button><div class="mark" aria-hidden="true"><svg viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">'+icon+'</svg></div><div role="status"><p class="eyebrow">Esito email</p><h1 id="rec-result-title"></h1><p class="description"></p><p class="warning" hidden></p></div><p class="footer"></p>';
+  panel.querySelector('h1').textContent=title;
+  panel.querySelector('.description').textContent=state==='sent'&&fromClientCard?'Invio registrato in Agenda e in Cronistoria.':description;
+  const warning=panel.querySelector('.warning');
+  const reminder=state==='partial'?'Non reinviare il messaggio.':state==='mixed'||state==='unknown'?'Controlla la Posta inviata. Non reinviare a chi ha già ricevuto il messaggio.':'';
+  const detail=[...problems,reminder].filter(Boolean).join(' ');if(detail){warning.hidden=false;warning.textContent=detail;}
+  panel.querySelector('.footer').textContent=(addresses.length>1?'Destinatari: ':'Destinatario: ')+addresses.join(', ');
+  const style=document.createElement('style');style.textContent=CSS+RESULT_CSS;
+  ov.removeAttribute('role');ov.removeAttribute('aria-modal');ov.removeAttribute('aria-label');ov.classList.add('rec-finished');ov.replaceChildren(style,panel);
+  const x=panel.querySelector('button');x.onclick=()=>ov.remove();panel.onkeydown=e=>{if(e.key==='Escape')ov.remove();if(e.key==='Tab'){e.preventDefault();x.focus();}};x.focus();
+ }
+ const classify=(response,result,address)=>response.ok&&result?.status==='sent'&&clientAddress(result.to)===address?'sent':['skipped','rate_limited'].includes(result?.status)?'failed':'unknown';
  let busy=false,sent=false;
  $('[data-send]').onclick=async()=>{if(busy||sent||attachmentIssue||!ov.isConnected)return;const epoch=attachmentEpoch;const b=$('[data-send]');const to=[...new Set(recips())];if(!to.length||to.length>MAX_RCP||(testRecipient&&!to.every(a=>a===TEST_ONLY))||!$('[data-sub]').value.trim())return;
   if((!fromClientCard&&!(await confirmBox(to)))||busy||sent||attachmentIssue||epoch!==attachmentEpoch||!ov.isConnected||!active()||b.disabled)return;
  if(fromClientCard){await sendExactClient(to);return;}
- busy=true;b.disabled=true;const note=$('[data-note]');const out=[];
-  let fileB64=null;try{if(files.length)fileB64=await b64(files[0]);}catch(e){busy=false;attachmentError(epoch,'file non leggibile ('+(e.message||e)+'), scegli un altro file');return;}
+ busy=true;b.disabled=true;ov.dataset.sending='true';const note=$('[data-note]');const out=[];let attempted=false;
+  let fileB64=null;try{if(files.length)fileB64=await b64(files[0]);}catch(e){busy=false;delete ov.dataset.sending;attachmentError(epoch,'file non leggibile ('+(e.message||e)+'), scegli un altro file');return;}
   try{const tok=(await sb.auth.getSession()).data.session.access_token;const u=await sb.auth.getUser();const me=u.data?.user?.email||null;
    for(const addr of to){note.textContent='Invio a '+addr+'...';const c=await findClient(addr);let h='<div>'+$('[data-body]').innerHTML+$('[data-cards]').innerHTML+'</div>';
     if(c){const nm=window.clienteDisplayName?clienteDisplayName(c):(c.nome||'');h=h.replace(/\[nome_cliente\]/g,esc(c.nome_proprio||'')).replace(/\[cognome_cliente\]/g,esc(c.cognome||''));}
-    let st='errore';try{const r=await fetch(SUPABASE_URL+'/functions/v1/send-email',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({action:'send_single',to_email:addr,subject:$('[data-sub]').value,html_body:h,sender_email:sSel.value,sender_name:$('[data-n]').value,reply_to:sSel.value,...(fileB64?{attachments:[{filename:files[0].name,content:fileB64,type:files[0].type||'application/octet-stream'}]}:{})})});const j=await r.json();st=j.status==='sent'?'inviata':(j.status||'errore')+(j.error?': '+j.error:j.reason?': '+j.reason:'');}catch(e){st='errore: '+(e.message||e);}
-    let log='';let agl='';let att=null,fl='';if(st==='inviata'){try{att=await storeFile();}catch(e){fl=' (file inviato ma NON salvato negli allegati: '+(e.message||e)+')';}try{const n=await regAgenda(addr,c,me,att);agl=' (registrata in agenda'+(sel.size?' e negli immobili':'')+')';}catch(e){agl=' (inviata ma NON registrata in agenda: '+(e.message||e)+')';}if(sel.size){try{const rowsI=[...sel.keys()].map(pid=>({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+pid),immobile_id:pid,tipo:'commento',testo:'Email inviata da '+sSel.value+' a '+addr+': '+$('[data-sub]').value+marker(att),autore_id:principal,versione:1}));const li=await sb.from('immobile_cronistoria').insert(rowsI);if(li.error)throw li.error;}catch(e){agl+=' (cronistoria immobile NON verificata)';}}if(c){try{const r=await sb.from('cliente_cronistoria').insert([{cliente_id:c.id,tipo:'nota',testo:'Email inviata da '+sSel.value+' a '+addr+': '+$('[data-sub]').value+(sel.size?' ('+[...sel.values()].map(p=>p.codice).filter(Boolean).join(', ')+')':'')+marker(att),autore:me}]);log=r.error?' (inviata ma NON registrata nello storico: '+r.error.message+')':' (registrata nello storico)';}catch(e){log=' (inviata ma NON registrata nello storico)';}}else log=' (nessuna scheda cliente con questa email: registrata solo in agenda/immobile)';}
-    let dl='';if(att){const m=await linkDocs(att,c);dl=' ('+m.join('; ')+')';}out.push(addr+': '+st+(files.length?' con allegato '+files[0].name:'')+log+agl+fl+dl);}
-   sent=out.every(x=>/: inviata/.test(x));note.innerHTML=out.map(esc).join('<br>');if(!sent){busy=false;b.disabled=false;}
-  }catch(e){note.textContent='Errore: '+(e.message||e);busy=false;b.disabled=false;}};
+    let st='unknown';try{attempted=true;const r=await fetch(SUPABASE_URL+'/functions/v1/send-email',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({action:'send_single',to_email:addr,subject:$('[data-sub]').value,html_body:h,sender_email:sSel.value,sender_name:$('[data-n]').value,reply_to:sSel.value,...(fileB64?{attachments:[{filename:files[0].name,content:fileB64,type:files[0].type||'application/octet-stream'}]}:{})})});const j=await r.json();st=classify(r,j,addr);}catch(e){st='unknown';}
+    let log='';let agl='';let att=null,fl='';if(st==='sent'){try{att=await storeFile();}catch(e){fl=' (file inviato ma NON salvato negli allegati: '+(e.message||e)+')';}try{const n=await regAgenda(addr,c,me,att);agl=' (registrata in agenda'+(sel.size?' e negli immobili':'')+')';}catch(e){agl=' (inviata ma NON registrata in agenda: '+(e.message||e)+')';}if(sel.size){try{const rowsI=[...sel.keys()].map(pid=>({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+pid),immobile_id:pid,tipo:'commento',testo:'Email inviata da '+sSel.value+' a '+addr+': '+$('[data-sub]').value+marker(att),autore_id:principal,versione:1}));const li=await sb.from('immobile_cronistoria').insert(rowsI);if(li.error)throw li.error;}catch(e){agl+=' (cronistoria immobile NON verificata)';}}if(c){try{const r=await sb.from('cliente_cronistoria').insert([{cliente_id:c.id,tipo:'nota',testo:'Email inviata da '+sSel.value+' a '+addr+': '+$('[data-sub]').value+(sel.size?' ('+[...sel.values()].map(p=>p.codice).filter(Boolean).join(', ')+')':'')+marker(att),autore:me}]);log=r.error?' (inviata ma NON registrata nello storico: '+r.error.message+')':' (registrata nello storico)';}catch(e){log=' (inviata ma NON registrata nello storico)';}}else log=' (nessuna scheda cliente con questa email: registrata solo in agenda/immobile)';}
+    let linkIssue=false;if(att)try{linkIssue=(await linkDocs(att,c)).some(v=>/NON collegato/i.test(v));}catch{linkIssue=true;}
+    out.push({addr,st,problem:!!fl||linkIssue||/NON registrata|NON verificata/i.test(log+agl)});}
+   const count=out.filter(x=>x.st==='sent').length;
+   const state=count===to.length?(out.some(x=>x.problem)?'partial':'sent'):count?'mixed':out.every(x=>x.st==='failed')?'failed':'unknown';
+   sent=count>0||state==='unknown';
+   const detail=state==='mixed'||state==='unknown'?[...out.map(x=>x.addr+': '+({sent:'inviata',failed:'non inviata',unknown:'esito non confermato'}[x.st])+'.')]:[];
+   if(out.some(x=>x.problem))detail.push('Controlla Agenda, Cronistoria e allegati.');
+   showOutcome(state,to,detail);
+  }catch(e){if(attempted){sent=true;showOutcome('unknown',to);}else note.textContent='La verifica non è riuscita. Nessun invio effettuato.';}
+  finally{busy=false;delete ov.dataset.sending;if(b.isConnected)b.disabled=sent;}};
  async function sendExactClient(to){
   const c=clients[0],addr=clientAddress(c.email),note=$('[data-note]');
   if(!active()||to.length!==1||addr!==to[0]||sSel.value!==BY_USER[principal]||$('[data-sch]').value!=='immediato')return;
@@ -125,7 +151,7 @@ async function open({clientIds=[],propertyIds=[],isCurrent=()=>true,modelId=null
   const controls=[...ov.querySelectorAll('button,input,select,textarea')].map(el=>[el,el.disabled]);
   const body=$('[data-body]'),editable=body.contentEditable;
   busy=true;ov.dataset.sending='true';controls.forEach(([el])=>el.disabled=true);body.contentEditable='false';note.textContent='Verifica destinatario e sessione…';
-  let attempted=false,acknowledged=false;
+  let attempted=false,acknowledged=false,outcome=null;
   try{
    const q=await sb.from('clienti').select('id,email').eq('id',c.id).maybeSingle();
    const attachment=chosenFile?await b64(chosenFile):null;
@@ -135,22 +161,24 @@ async function open({clientIds=[],propertyIds=[],isCurrent=()=>true,modelId=null
    attempted=true;note.textContent='Invio in corso…';
    const response=await fetch(SUPABASE_URL+'/functions/v1/send-email',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.data.session.access_token},body:JSON.stringify({action:'send_single',to_email:addr,subject,html_body:html,sender_email:sender,sender_name:$('[data-n]').value,reply_to:sender,...(attachment?{attachments:[{filename:chosenFile.name,content:attachment,type:chosenFile.type||'application/octet-stream'}]}:{})})});
    const result=await response.json();
-   if(result.status==='skipped'||result.status==='rate_limited'){attempted=false;throw Error('Il servizio non ha inviato l’email: '+(result.reason||result.status));}
-   if(!response.ok||result.status!=='sent'||result.to?.toLowerCase()!==addr)throw Error('Esito del servizio non verificato.');
+   const status=classify(response,result,addr);
+   if(status==='failed'){outcome=['failed',[]];return;}
+   if(status!=='sent')throw Error('Esito del servizio non verificato.');
    acknowledged=true;sent=true;const sentAt=new Date(),problems=[];let att=null;
    try{att=await storeFile();}catch{problems.push('allegato non archiviato');}
    try{await regAgenda(addr,c,account.data.user.email,att,sentAt);}catch{problems.push('Agenda non verificata');}
    try{const log=await sb.from('cliente_cronistoria').insert([{cliente_id:c.id,tipo:'nota',testo:'Email inviata da '+sender+' a '+addr+': '+subject+marker(att),autore:account.data.user.email}]);if(log.error)throw log.error;}catch{problems.push('cronistoria non verificata');}
    if(sel.size)try{const rowsI=[...sel.keys()].map(pid=>({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+pid),immobile_id:pid,tipo:'commento',testo:'Email inviata da '+sender+' a '+addr+': '+subject+marker(att),autore_id:principal,versione:1}));const li=await sb.from('immobile_cronistoria').insert(rowsI);if(li.error)throw li.error;}catch{problems.push('cronistoria immobile non verificata');}
    if(att)try{const detail=await linkDocs(att,c);if(detail.some(s=>/non |errore/i.test(s)))problems.push('allegato non collegato ovunque');}catch{problems.push('collegamento allegato non verificato');}
-   note.textContent=problems.length?'Email inviata. Non reinviare. Da controllare: '+problems.join(', ')+'.':'Email inviata e registrata in Agenda e cronistoria.';
+   outcome=problems.length?['partial',[problems.join(', ')+'.']]:['sent',[]];
   }catch(e){
-   if(attempted){sent=true;note.textContent=acknowledged?'Email inviata; registrazione da verificare. Non reinviare.':'Esito invio non confermato. Controlla la Posta inviata prima di ripetere.';}
+   if(attempted){sent=true;outcome=acknowledged?['partial',['Registrazione da verificare.']]:['unknown',[]];}
    else note.textContent=e.message;
   }finally{
    busy=false;delete ov.dataset.sending;
    controls.forEach(([el,disabled])=>el.disabled=disabled);body.contentEditable=editable;
    if(sent)ov.querySelector('[data-send]').disabled=true;
+   if(outcome)showOutcome(outcome[0],[addr],outcome[1]);
   }
  }
  if(fromClientCard)draw(true);
