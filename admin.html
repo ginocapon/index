@@ -2619,8 +2619,13 @@ tr:hover td { background: rgba(206,224,143,0.06); }
                 <div class="section-divider">Localizzazione</div>
 
                 <div class="form-group">
-                  <label>Comune</label>
-                  <input type="text" id="f_comune" value="Padova" placeholder="Padova">
+                  <label for="geo-comune">Comune</label>
+                  <select id="geo-comune"><option value="">Non indicato</option><option value="__other__">Altro comune</option></select>
+                  <input type="text" id="f_comune" value="Padova" placeholder="Scrivi un altro comune" aria-label="Nome di un altro comune" hidden>
+                </div>
+                <div class="form-group" hidden>
+                  <label for="f_quartiere_id">Quartiere <small>(facoltativo)</small></label>
+                  <select id="f_quartiere_id" disabled><option value="">Non indicato</option></select>
                 </div>
                 <div class="form-group form-full">
                   <label>Indirizzo reale <span style="background:#e67e22;color:white;font-size:0.65rem;padding:2px 6px;border-radius:4px;margin-left:4px">🔒 SOLO OPERATORE</span></label>
@@ -6825,6 +6830,7 @@ function resetForm() {
   rigPropertySnapshot=null;
   document.getElementById('btnSalva').disabled=false;
   document.getElementById('immobileForm').reset();
+    PropertyGeo.set();
   document.getElementById('editId').value = '';
   document.getElementById('formTitle').textContent = 'Nuovo Immobile';
   document.getElementById('topbarTitle').textContent = 'Nuovo Immobile';
@@ -7024,6 +7030,12 @@ async function editImmobile(id,isCurrent=()=>true,reloadSaved=null) {if(rigPrope
   if(!current())return;
   try{if(!window.RighettoPropertyPublication)throw Error('Stato interno non disponibile');if(!Object.hasOwn(imm,'storico_gestionale'))imm=(await rigConRetry(() => RighettoPropertyPublication.attach([imm]), 20000, 'Verifica stato pubblicazione'))[0];if(!current())return;}catch(error){if(current()){rigPropertySnapshot=null;document.getElementById('btnSalva').disabled=true;document.getElementById('formTitle').textContent='Immobile non caricato: '+(error&&error.message?error.message:error);toast('Caricamento non riuscito: ritocca la scheda per riprovare.','error');}return;}
   if(imm.asta_origine_id){if(!window.RighettoAuctionNormal)throw Error('Modulo asta non pronto: riapri la scheda.');await RighettoAuctionNormal.prepare(imm);if(!current())return;}else window.RighettoAuctionNormal?.clear();
+  let geo;
+  try {
+    document.getElementById('btnSalva').disabled=true;
+    geo=await PropertyGeo.read(imm.id);
+    if(!current())return;
+  }catch(error){if(current()){rigPropertySnapshot=null;toast('Quartiere non verificato: riapri la scheda prima di salvare.','error');}return;}
   document.getElementById('btnSalva').disabled=false;
   rigPropertySnapshot=null;
   document.getElementById('editId').value = imm.id;
@@ -7085,6 +7097,7 @@ async function editImmobile(id,isCurrent=()=>true,reloadSaved=null) {if(rigPrope
     const el = document.getElementById('f_' + f);
     if (el) el.value = imm[f] !== null && imm[f] !== undefined ? imm[f] : '';
   });
+  PropertyGeo.set(geo);
   const propSearch = document.getElementById('f_proprietario_search');
   if (propSearch) {
     propSearch.value = imm.proprietario_nome || (imm.proprietario_id ? 'Cliente collegato' : '');
@@ -7164,6 +7177,8 @@ async function saveImmobile(e) {
   if(id){rigPropertySaving=true;lockedControls=[...document.getElementById('immobileForm').querySelectorAll('input,select,textarea,button')].map(el=>({el,disabled:el.disabled}));for(const x of lockedControls)x.el.disabled=true;}
   if(id&&(!rigPropertySnapshot||String(rigPropertySnapshot.record.id)!==String(id)))throw Error('Scheda non verificata: riaprila prima di salvare.');
   const saveSnapshot=rigPropertySnapshot;
+  const geoDraft=PropertyGeo.draft(id,saveSnapshot?.record?.comune);
+  let geoUsed=false;
   rigValidateCommercial21();
   for(const [key,valid] of [['totale_piani_unita',v=>Number.isSafeInteger(Number(v))&&Number(v)>=0],['balconi',v=>['0','1','2','3','-1'].includes(v)]]){const value=document.getElementById('f_'+key).value;const prior=rigPropertySnapshot?.controls?.['f_'+key];if(value!==prior&&value!==''&&!valid(value))throw Error(key==='balconi'?'Controlla il numero di poggioli / balconi.':'Totale piani unità: indica un intero da zero in poi.');}
   const saveControls=JSON.stringify(RighettoPropertySafety.readControls(document.getElementById('immobileForm')));
@@ -7409,20 +7424,23 @@ async function saveImmobile(e) {
   if(id){
     assertSameForm();
     const patch=RighettoPropertySafety.changedPropertyPayload(rigPropertySnapshot,payload,RighettoPropertySafety.readControls(document.getElementById('immobileForm')),rigPropertyMedia());
-    if(!Object.keys(patch).length){toast('Nessuna modifica da salvare.','success');return;}
+    if(!Object.keys(patch).length&&!geoDraft.changed){toast('Nessuna modifica da salvare.','success');return;}
     writtenInfoFields=[...new Set(['mq_garage',...window.RighettoExistingInfoFields.schema.map(x=>x.key),...rigCommercial21Schema.map(x=>x.key),...document.querySelectorAll('[data-details21]')].map(x=>typeof x==='string'?x:x.dataset.details21))].filter(key=>Object.hasOwn(patch,key));
-    const res=await sb.from('immobili').update(patch).eq('id',id).eq('updated_at',rigPropertySnapshot.record.updated_at).select('id,updated_at,tipologie_ricerca');
+    geoUsed=geoDraft.changed||Object.hasOwn(patch,'comune')&&geoDraft.padovaTransition;
+    const res=geoUsed?await PropertyGeo.save(id,saveSnapshot.record.updated_at,patch,geoDraft):await sb.from('immobili').update(patch).eq('id',id).eq('updated_at',rigPropertySnapshot.record.updated_at).select('id,updated_at,tipologie_ricerca');
     if(res.error)throw Error(res.error.message);
     if(res.data?.length!==1){const presenti=(window.RighettoPresenza?.others?.()||[]).map(o=>o&&o.email).filter(Boolean);throw Error('Salvataggio non eseguito: la scheda e\u2019 stata salvata da un altro accesso mentre la modificavi'+(presenti.length?' (in modifica anche da: '+presenti.join(', ')+')':'')+'. Nessuna sovrascrittura: ricarica la scheda, rileggi i dati e ripeti solo le modifiche che servono.');}
     savedRow=res.data[0];
   }else{
     writtenInfoFields=[...new Set(['mq_garage',...window.RighettoExistingInfoFields.schema.map(x=>x.key),...rigCommercial21Schema.map(x=>x.key),...document.querySelectorAll('[data-details21]')].map(x=>typeof x==='string'?x:x.dataset.details21))].filter(key=>Object.hasOwn(payload,key));
-    const res=await sb.from('immobili').insert(payload).select('id,updated_at,tipologie_ricerca');
+    geoUsed=geoDraft.changed;
+    const res=geoUsed?await PropertyGeo.save(null,null,payload,geoDraft):await sb.from('immobili').insert(payload).select('id,updated_at,tipologie_ricerca');
     if(res.error)throw Error(res.error.message);
     if(res.data?.length!==1)throw Error('Esito creazione da verificare: non ripetere.');
     savedRow=res.data[0];
   }
   const verified=await sb.from('immobili').select(['id','updated_at','tipologie_ricerca','documenti',...writtenInfoFields].join(',')).eq('id',savedRow.id).single();
+  if(geoUsed)await PropertyGeo.confirm(savedRow,geoDraft);
   if(verified.error||verified.data?.updated_at!==savedRow.updated_at)throw Error('Salvataggio effettuato, verifica successiva non conclusa: non ripetere, rileggi la scheda.');
   for(const key of writtenInfoFields){if(!Object.hasOwn(verified.data,key)||!rigSavedDetail21Equal(key,verified.data[key],payload[key]))throw Error('Salvataggio effettuato, dati della scheda non confermati: non ripetere, rileggi la scheda.');}
   if(JSON.stringify(verified.data?.documenti??[])!==JSON.stringify(payload.documenti??[]))throw Error('Salvataggio effettuato, allegati non ancora confermati: non ripetere, rileggi la scheda.');
@@ -7450,6 +7468,7 @@ async function saveImmobile(e) {
   document.getElementById('topbarTitle').textContent = 'Nuovo Immobile';
   window.RighettoPropertyTypes?.reset();
     document.getElementById('immobileForm').reset();
+    PropertyGeo.set();
     document.getElementById('f_attivo').checked = true;
     clearProprietarioSelection();
     currentFotos = []; currentPlanimetrie = []; currentDocumenti = []; currentVtScenes = []; currentUnitaCatastali = []; currentCatastoPdf = [];
@@ -9014,6 +9033,7 @@ function doImport() {
   const map = {codice:'f_codice',titolo:'f_titolo',tipo_operazione:'f_tipo_operazione',categoria:'f_categoria',tipologia:'f_tipologia',comune:'f_comune',indirizzo:'f_indirizzo',prezzo:'f_prezzo',mq_garage:'f_mq_garage',superficie:'f_superficie',locali:'f_locali',camere:'f_camere',bagni_totali:'f_bagni_totali',piano:'f_piano',anno_costruzione:'f_anno_costruzione',stato_manutenzione:'f_stato_manutenzione',classe_energetica:'f_classe_energetica',ipe_kwh:'f_ipe_kwh',esposizione:'f_esposizione',spese_condominio:'f_spese_condominio',consegna:'f_consegna',impianto_elettrico:'f_impianto_elettrico',num_accessi_carrai:'f_num_accessi_carrai',num_portoni:'f_num_portoni',garage_num:'f_garage_num',youtube_id:'f_youtube_id',virtual_tour:'f_virtual_tour',id_idealista:'f_id_idealista',note_interne:'f_note_interne',lat:'f_lat',lng:'f_lng'};
   Object.entries(map).forEach(([k,id])=>{const el=document.getElementById(id);if(el&&data[k]!==undefined&&data[k]!==null)el.value=data[k];});
   ['garage','giardino','terrazzo','cantina','ascensore','piscina','arredato','attivo','in_evidenza','venduto','affittato'].forEach(k=>{const el=document.getElementById('f_'+k);if(el&&data[k]!==undefined)el.checked=!!data[k];});
+  PropertyGeo.refreshImport();
   // Le foto di Idealista NON vengono importate (copyright)
 currentFotos=[];
 renderFotos();
@@ -18526,6 +18546,39 @@ if(window.RighettoGatedPrincipal&&document.querySelector('#rm-imm [data-mobile-p
 if(window.RighettoGatedPrincipal&&document.querySelector('#immobiliTableWrap tr[data-property-preview]'))window.RighettoPropertyIndicators.render();
 sb.auth.onAuthStateChange?.((event,session)=>{if(event==='SIGNED_OUT'||session?.user?.id!==window.RighettoGatedPrincipal){invalidateIndicators();document.querySelectorAll('[data-property-indicators],[data-mobile-property-indicators]').forEach(c=>{c.textContent='?';c.title='Sessione cambiata. Rileggi la lista.';});}});
 </script><script src="js/admin-property-list.js?v=20261120-aste-1907"></script><script src="js/admin-mixed-classifier.js?v=20261119-mixed-v1"></script><script src="js/admin-mixed-attachments.js?v=20261211-email-only-v1"></script><link rel="stylesheet" href="css/admin-property-options.css?v=20261120-options-v1"><script src="js/admin-property-options.js?v=20261120-options-v1"></script><link rel="stylesheet" href="js/auction-editor.css?v=20261120-aste-1907"><script type="module" src="js/auction-entry.mjs?v=20261122-row-preview-v1"></script><script type="module" src="js/auction-normal.mjs?v=20261122-dedup-preview-v1"></script><script type="module">import{installEmailArchive}from'./js/email-archive-bootstrap.mjs?v=20261121-mail-v1';installEmailArchive({auth:sb.auth});</script><script type="module" src="js/admin-property-agent.mjs?v=20261121-agent23-private-v1"></script>
-<script src="js/admin-immobile-contratti.js?v=20261211-email-only-v1"></script></body>
+<script src="js/admin-immobile-contratti.js?v=20261211-email-only-v1"></script><script type="application/json" id="property-geo-data">{"municipalities":[["028001","Abano Terme"],["028002","Agna"],["028003","Albignasego"],["028004","Anguillara Veneta"],["028005","Arquà Petrarca"],["028006","Arre"],["028007","Arzergrande"],["028008","Bagnoli di Sopra"],["028009","Baone"],["028010","Barbona"],["028011","Battaglia Terme"],["028012","Boara Pisani"],["028107","Borgo Veneto"],["028013","Borgoricco"],["028014","Bovolenta"],["028015","Brugine"],["028016","Cadoneghe"],["028020","Campo San Martino"],["028017","Campodarsego"],["028018","Campodoro"],["028019","Camposampiero"],["028021","Candiana"],["028023","Carmignano di Brenta"],["028026","Cartura"],["028027","Casale di Scodosia"],["028028","Casalserugo"],["028029","Castelbaldo"],["028030","Cervarese Santa Croce"],["028031","Cinto Euganeo"],["028032","Cittadella"],["028033","Codevigo"],["028034","Conselve"],["028035","Correzzola"],["028036","Curtarolo"],["028106","Due Carrare"],["028037","Este"],["028038","Fontaniva"],["028039","Galliera Veneta"],["028040","Galzignano Terme"],["028041","Gazzo"],["028042","Grantorto"],["028043","Granze"],["028044","Legnaro"],["028045","Limena"],["028046","Loreggia"],["028047","Lozzo Atestino"],["028048","Maserà di Padova"],["028049","Masi"],["028050","Massanzago"],["028052","Megliadino San Vitale"],["028053","Merlara"],["028054","Mestrino"],["028055","Monselice"],["028056","Montagnana"],["028057","Montegrotto Terme"],["028058","Noventa Padovana"],["028059","Ospedaletto Euganeo"],["028060","Padova"],["028061","Pernumia"],["028062","Piacenza d'Adige"],["028063","Piazzola sul Brenta"],["028064","Piombino Dese"],["028065","Piove di Sacco"],["028066","Polverara"],["028067","Ponso"],["028069","Ponte San Nicolò"],["028068","Pontelongo"],["028070","Pozzonovo"],["028071","Rovolon"],["028072","Rubano"],["028073","Saccolongo"],["028075","San Giorgio delle Pertiche"],["028076","San Giorgio in Bosco"],["028077","San Martino di Lupari"],["028078","San Pietro in Gu"],["028079","San Pietro Viminario"],["028082","Sant'Angelo di Piove di Sacco"],["028083","Sant'Elena"],["028084","Sant'Urbano"],["028108","Santa Caterina d'Este"],["028080","Santa Giustina in Colle"],["028085","Saonara"],["028086","Selvazzano Dentro"],["028087","Solesino"],["028088","Stanghella"],["028089","Teolo"],["028090","Terrassa Padovana"],["028091","Tombolo"],["028092","Torreglia"],["028093","Trebaseleghe"],["028094","Tribano"],["028095","Urbana"],["028096","Veggiano"],["028097","Vescovana"],["028099","Vigodarzere"],["028100","Vigonza"],["028101","Villa del Conte"],["028102","Villa Estense"],["028103","Villafranca Padovana"],["028104","Villanova di Camposampiero"],["028105","Vo'"]],"urban":[["1.1","Piazze"],["1.2","Savonarola"],["1.3","Santo - Portello"],["1.4","Prato della Valle"],["1.5","Città Giardino"],["2","Sacra Famiglia"],["3","San Giuseppe"],["4.1","Porta Trento sud"],["4.2","Porta Trento nord"],["5.1","Fiera"],["5.2","Stazione ferroviaria"],["6","Stanga"],["7","Forcellini"],["8","Sant'Osvaldo"],["9","Madonna Pellegrina"],["10","Voltabarozzo"],["11","SS. Crocefisso"],["12","Salboro"],["13","Guizza"],["14","Mandria"],["15","Brusegana"],["16","Cave"],["17","Brentelle"],["18","Sant'Ignazio"],["19","Montà"],["20","Ponterotto"],["21","Sacro Cuore"],["22","Altichiero"],["23","Pontevigodarzere"],["24","San Carlo"],["25.1","Arcella"],["25.2","San Bellino"],["26","Mortise"],["27","Torre"],["28","San Lazzaro"],["29","Ponte di Brenta"],["30.1","Zona Industriale"],["30.2","Isola di Terranegra"],["31","Camin"],["32","Granze"]]}</script><script>// Private candidate. Hooks into the original Comune control without rewriting it on hydration.
+const PropertyGeo=(()=>{
+ const d=JSON.parse(document.getElementById('property-geo-data').textContent),raw=document.getElementById('f_comune'),city=document.getElementById('geo-comune'),q=document.getElementById('f_quartiere_id'),wrap=q.closest('.form-group');
+ const cityNames=new Set(d.municipalities.map(x=>x[1])),quarters=new Set(d.urban.map(x=>x[0]));
+ const match=v=>String(v??'').normalize('NFC').trim().toLocaleLowerCase('it')==='padova';
+ const other='__other__'; let base={immobile_id:null,versione:0,quartiere_id:null};
+ for(const name of cityNames)city.add(new Option(name,name),city.options[city.options.length-1]);
+ for(const [id,name] of d.urban)q.add(new Option(name,id));
+ function show(){const padova=match(raw.value);wrap.hidden=!padova;q.disabled=!padova;if(!padova)q.value='';}
+ function set(record){
+  base=record??{immobile_id:null,versione:0,quartiere_id:null};
+  city.querySelector('option[data-legacy]')?.remove();
+  const v=raw.value;
+  if(v&&!cityNames.has(v)&&v!==other){const o=new Option(v+' (valore esistente)',v);o.dataset.legacy='';city.add(o,city.options[1]);}
+  city.value=v===other?other:v;raw.hidden=v!==other;q.value=quarters.has(record?.quartiere_id)?record.quartiere_id:'';show();
+ }
+ city.addEventListener('change',()=>{
+  const before=raw.value;if(city.value===other){raw.hidden=false;raw.focus();return;}
+  raw.hidden=true;raw.value=city.value;
+  if(!match(before)||!match(raw.value))q.value='';
+  show();if(before!==raw.value){raw.dispatchEvent(new Event('input',{bubbles:true}));raw.dispatchEvent(new Event('change',{bubbles:true}));}
+ });
+ raw.addEventListener('input',show);
+ function selected(){return match(raw.value)&&quarters.has(q.value)?q.value:null;}
+ async function read(id){const r=await sb.from('immobile_quartiere').select('immobile_id,versione,quartiere_id').eq('immobile_id',id).maybeSingle();if(r.error)throw r.error;const g=r.data;if(g&&(g.immobile_id!==id||!Number.isSafeInteger(g.versione)||g.versione<1||(g.quartiere_id!==null&&!quarters.has(g.quartiere_id))))throw Error('Versione quartiere non verificata');return g??{immobile_id:id,versione:0,quartiere_id:null};}
+ function draft(id,oldComune){if((id||null)!==base.immobile_id)throw Error('Attendi la verifica del quartiere e riapri la scheda se necessario.');const value=selected();return {value,version:base.versione,changed:value!==base.quartiere_id,padovaTransition:match(oldComune)||match(raw.value)};}
+ async function save(id,ts,fields,g){return sb.rpc('righetto_salva_ubicazione_padova_v1',{p_id:id,p_expected:ts,p_vers:g.version,p_fields:fields,p_q:g.value});}
+ async function confirm(row,g){const current=await read(row.id);if(row.quartiere_id!==g.value||current.quartiere_id!==g.value||current.versione!==row.versione||row.versione!==g.version+(g.changed?1:0))throw Error('Salvataggio eseguito, quartiere non ancora verificato: riapri la scheda prima di ripetere.');}
+ function refreshImport(){const desired=selected();set(base);if(match(raw.value))q.value=desired??'';}
+ return {set,selected,draft,read,save,confirm,refreshImport};
+})();
+
+PropertyGeo.set();</script>
+</body>
 </html>
 
