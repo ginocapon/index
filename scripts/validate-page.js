@@ -10,12 +10,14 @@
  *   node scripts/validate-page.js --all          # valida tutte le pagine
  *   node scripts/validate-page.js --staged       # valida solo i file staged in git
  *
+ *   node scripts/validate-page.js --staged --paths-only # verifica solo la policy Git
+ *
  * Exit code 0 = tutto ok, 1 = warning trovati, 2 = errori critici
  */
 
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { execFileSync } = require('child_process');
 
 // ═══ CONFIGURAZIONE ═══
 const ROOT = path.resolve(__dirname, '..');
@@ -313,15 +315,26 @@ if (args.includes('--all')) {
     .filter(f => f.endsWith('.html') && !['admin.html', 'scraping.html', 'bookmarklet-helper.html', 'unsubscribe.html', 'privacy.html', 'cookie-policy.html', 'blog-articolo.html', 'immobile.html'].includes(f))
     .map(f => path.join(ROOT, f));
 } else if (args.includes('--staged')) {
+  let staged;
   try {
-    const staged = execSync('git diff --cached --name-only --diff-filter=ACM', { cwd: ROOT, encoding: 'utf8' });
-    files = staged.trim().split('\n')
-      .filter(f => f.endsWith('.html') && !f.startsWith('admin') && !['blog-articolo.html', 'immobile.html'].includes(f))
-      .map(f => path.join(ROOT, f));
-  } catch(e) {
-    console.log('Nessun file HTML staged');
-    process.exit(0);
+    // NUL-delimited paths preserve whitespace. --no-renames treats a new path as an addition.
+    staged = execFileSync('git', ['diff', '--cached', '--name-only', '-z', '--no-renames', '--diff-filter=AMT'], {
+      cwd: ROOT, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024
+    }).split('\0').filter(Boolean);
+  } catch {
+    console.error('Impossibile verificare i percorsi Git: commit fermato.');
+    process.exit(2);
   }
+  const protectedPaths = staged.filter(file => /(^|\/)\.work(?:\/|$)|\.(?:tgz|zip)$/i.test(file));
+  if (protectedPaths.length) {
+    console.error(`Commit fermato: ${protectedPaths.length} percorsi riservati o archivi in staging.`);
+    console.error('Mantenerli fuori dal repository. Le rimozioni dal tracciamento restano consentite.');
+    process.exit(2);
+  }
+  if (args.includes('--paths-only')) process.exit(0);
+  files = staged
+    .filter(f => f.endsWith('.html') && !f.startsWith('admin') && !['blog-articolo.html', 'immobile.html'].includes(f))
+    .map(f => path.join(ROOT, f));
 } else if (args.length > 0) {
   files = args.map(f => path.resolve(f));
 } else {

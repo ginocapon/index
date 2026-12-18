@@ -33,3 +33,8 @@ data/seo-auto/.tmp.html
 # Chiave del relay email (creata a mano su cPanel)
 api/relay-secret.php
 relay-secret.php
+
+# Artefatti di lavoro: conservarli fuori dal repository.
+.work/
+*.[tT][gG][zZ]
+*.[zZ][iI][pP]
