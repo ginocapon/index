@@ -277,13 +277,14 @@
     <div class="sb">
       <div class="sb-h">Newsletter</div>
       <div class="sb-b">
-        <p style="font-size:.79rem;color:var(--grigio);margin-bottom:.75rem;line-height:1.7">Ricevi ogni mese gli aggiornamenti sul mercato immobiliare di Padova e i nuovi articoli direttamente nella tua email.</p>
-        <div class="nl-form">
-          <input type="email" id="nlEmail" placeholder="La tua email">
-          <button class="nl-btn" onclick="iscriviNewsletter()">Iscriviti alla newsletter</button>
-          <div id="nlMsg" style="display:none;font-size:.78rem;margin-top:.4rem;color:var(--oro);font-weight:500"></div>
-        </div>
-        <p style="font-size:.65rem;color:var(--grigio);margin-top:.45rem">Nessuno spam. Puoi cancellarti in qualsiasi momento.</p>
+<form class="nl-form" id="nlForm" aria-describedby="nlIntro nlPrivacy">
+<p id="nlIntro" style="font-size:.79rem;color:var(--grigio);margin-bottom:.55rem">Ricevi gli aggiornamenti sul mercato immobiliare di Padova e i nuovi articoli.</p>
+<label for="nlEmail" style="font-size:.76rem;font-weight:600">Indirizzo email</label>
+<input type="email" id="nlEmail" autocomplete="email" placeholder="La tua email" required maxlength="254">
+<button class="nl-btn" type="submit">Iscriviti alla newsletter</button>
+<p id="nlMsg" role="status" aria-live="polite" style="font-size:.78rem;margin-top:.4rem;font-weight:600" hidden></p>
+<p id="nlPrivacy" style="font-size:.72rem;color:var(--grigio);margin-top:.45rem">Puoi disiscriverti in qualsiasi momento. <a href="/privacy" style="text-decoration:underline">Informativa privacy</a>.</p>
+</form>
       </div>
     </div>
     <div style="background:linear-gradient(135deg,#152435 0%,#2C4A6E 100%);border-radius:10px;padding:1.3rem;text-align:center">
@@ -2514,37 +2515,46 @@ function renderBlog() {
 
 function esc(s) { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
 
-// Newsletter iscrizione
-async function iscriviNewsletter() {
-  const email = (document.getElementById('nlEmail').value || '').trim();
-  const msgEl = document.getElementById('nlMsg');
-  if (!email || !email.includes('@')) { msgEl.style.display = 'block'; msgEl.style.color = '#e74c3c'; msgEl.textContent = 'Inserisci un\'email valida'; return; }
-  try {
-    if (!sbBlog) { throw new Error('servizio non disponibile'); }
-    const nlRes = await sbBlog.from('newsletter_subscribers').upsert([{
-      email: email,
-      fonte: 'blog-sidebar',
-      interesse: 'generico',
-      attivo: true,
-      created_at: new Date().toISOString()
-    }], { onConflict: 'email' });
-    if (nlRes && nlRes.error) { throw nlRes.error; }
-    msgEl.style.display = 'block'; msgEl.style.color = 'var(--oro)'; msgEl.textContent = 'Iscrizione completata!';
-    document.getElementById('nlEmail').value = '';
-  } catch(e) {
-    msgEl.style.display = 'block'; msgEl.style.color = '#e74c3c'; msgEl.textContent = 'Errore. Riprova più tardi.';
-  }
-}
+
+// Newsletter Blog: una richiesta di inserimento, senza aggiornare gli iscritti.
+(function() {
+  const form = document.getElementById('nlForm');
+  const field = document.getElementById('nlEmail');
+  const feedback = document.getElementById('nlMsg');
+  const button = form.querySelector('button');
+  const show = (message, bad) => {
+    feedback.hidden = false;
+    feedback.style.color = bad ? '#9b2218' : '#23623a';
+    feedback.textContent = message;
+  };
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (button.disabled || !form.reportValidity()) return;
+    feedback.hidden = true;
+    button.disabled = true;
+    button.textContent = 'Iscrizione in corso…';
+    try {
+      if (!sbBlog) throw new Error('Servizio non disponibile');
+      const { error } = await sbBlog.from('newsletter_subscribers').insert([{
+        email: field.value.trim(), fonte: 'blog-sidebar', interesse: 'generico', attivo: true, created_at: new Date().toISOString()
+      }]);
+      if (error) throw error;
+      show('Richiesta ricevuta. Se l’indirizzo era già presente, non è stato modificato.', false);
+      field.value = '';
+    } catch (_) {
+      show('Non siamo riusciti a completare la richiesta. Riprova più tardi.', true);
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Iscriviti alla newsletter';
+    }
+  });
+})();
 
 // Init: attende il parsing, cosi gli script defer (libreria Supabase) sono gia eseguiti
 if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', initBlog); } else { initBlog(); }
 </script>
 <script src="js/nav-mobile.js?v=3" defer></script>
 <script src="js/config.js?v=contact18"></script>
-<script>/* Chatbot lazy: carica dopo 3s o al primo scroll/touch */
-(function(){var d=false;function l(){if(d)return;d=true;var s=document.createElement('script');s.src='js/chatbot.js?v=contact18';document.body.appendChild(s);}
-setTimeout(l,3000);['scroll','touchstart','mousemove','keydown','click'].forEach(function(e){window.addEventListener(e,l,{once:true,passive:true});});
-})();</script>
 <script src="js/cookie-consent-main.js?v=1" defer></script>
 <script src="js/scroll-reveal.js?v=5" defer></script>
 <script src="js/welcome-popup.js?v=3" defer></script>
